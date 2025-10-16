@@ -1,0 +1,32 @@
+defaults:
+  - override hydra_logging: colorlog
+  - override job_logging: colorlog
+
+run:
+  dir: ${paths.output_dir}/${dataset.name}/${model.name}/${tag}__${hydra.job.override_dirname}/${now:%Y-%m-%d_%H-%M-%S_%f}
+
+job_logging:
+  handlers:
+    file:
+      filename: ${hydra.runtime.output_dir}/${hydra.job.name}.log
+job:
+  config:
+    override_dirname:
+      kv_sep: "_" # do not use "=" to prevent problems when parsing paths
+      item_sep: "__"
+      exclude_keys: # excluding some key from ${hydra.job.override_dirname}
+        - model # already used in the path
+        - dataset # already used in the path
+        - tag # already used in the path
+        - environment # no need
+        - hydra # no need
+        - logger # no need
+        - settings # no need
+        - settings.progressbar # no need
+        - settings.logging # no need
+        - settings.save_best # no need
+        - settings.save_last # no need
+        - settings.reduce_after_fit # no need
+        - settings.compile # no need
+        - paths.ckpt_path
+        - paths.output_dir

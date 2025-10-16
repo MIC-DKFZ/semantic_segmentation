@@ -1,0 +1,7 @@
+defaults:
+  - override hydra_logging: disabled
+  - override job_logging: disabled
+
+run:
+  dir: .
+output_subdir: null

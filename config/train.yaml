@@ -1,0 +1,45 @@
+# @package _global_
+defaults:
+  - _self_
+  # Global settings
+  - hydra: default
+  - settings: default
+  - environment: local
+
+  # Logging
+  - logger: tensorboard
+
+  # Model and Training
+  - model: dummy
+  - trainer: default
+  - optimizer: ADAMW
+  - lr_scheduler: CosineAnnealing
+  - loss: dummy
+  - metric: dummy
+
+  # Data and augmentation
+  - dataset: dummy
+  - augmentation/train: null #tensor
+  - augmentation/validation: null
+  - augmentation/test: null
+
+    # Experiment override
+  - optional experiment:
+
+lr: 0.001
+epochs: 2
+#batch_size: 16
+batch_size:
+  train: 32
+  val: 16
+  test: 16
+num_workers: 8
+tag: "dev"
+
+# These will be updated during run time
+steps:
+num_devices:
+effective_batch_size:
+
+paths:
+  output_dir: ???

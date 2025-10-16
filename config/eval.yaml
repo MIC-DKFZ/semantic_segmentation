@@ -1,0 +1,10 @@
+defaults:
+  - train # Use the settings defined in the training config (training.yaml)
+  - _self_ # Overwrite behaviour
+
+ckpt_dir: ???
+ckpt_type: best
+###### Hydra ######
+hydra:
+  run:
+    dir: ${ckpt_dir}/eval_${now:%Y-%m-%d_%H-%M-%S} # Log the results into the checkpoint folder

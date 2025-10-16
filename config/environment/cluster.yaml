@@ -1,0 +1,6 @@
+#@package _global_
+paths:
+  output_dir: /dkfz/cluster/gpu/checkpoints/OE0441/l727r/Hydra_Lightning
+
+settings:
+  progress_bar: False

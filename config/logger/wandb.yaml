@@ -1,0 +1,3 @@
+_target_: lightning.pytorch.loggers.WandbLogger
+save_dir: ${logging.output_dir}
+project: ${dataset.name}

@@ -1,0 +1,6 @@
+interval: epoch # when the scheduler should be called, at each step of each epoch
+frequency: 1 # how often should it be called
+scheduler:
+  _target_: torch.optim.lr_scheduler.CosineAnnealingLR
+  T_max: ${epochs}
+  eta_min: 0

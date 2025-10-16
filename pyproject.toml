@@ -1,5 +1,5 @@
 [project]
-name = "Semantic Segmentation"
+name = "semantic_segmentation"
 dynamic = ["version"]
 description = "A modular and extensible framework for training and evaluating semantic segmentation models with PyTorch Lightning, supporting multiple architectures, datasets, losses, and data augmentation pipelines out of the box."
 readme = "README.md"

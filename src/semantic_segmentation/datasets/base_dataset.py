@@ -1,7 +1,10 @@
+import albumentations as A
+import cv2
 from torch.utils.data import Dataset
 from vidata.file_manager import FileManager
 from vidata.loaders import BaseLoader
-import albumentations as A
+
+cv2.setNumThreads(0)  # We have to do this for albumentations
 
 
 class BaseDataset(Dataset):
@@ -33,7 +36,6 @@ class BaseDataset(Dataset):
 
         image, _ = self.image_loader(image_file)
         label, _ = self.label_loader(label_file)
-
         if self.transforms is not None:
             transformed = self.transforms(image=image, mask=label)
             image = transformed["image"]

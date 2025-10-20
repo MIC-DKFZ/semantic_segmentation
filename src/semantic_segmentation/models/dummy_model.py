@@ -11,8 +11,8 @@ class DummyModel(nn.Module):
         self.custom_param = torch.nn.Parameter(torch.tensor(1.0, requires_grad=True))
 
     def forward(self, x: torch.Tensor) -> dict[str, torch.Tensor]:
-        batch_size, w, h = x.shape[:3]
-
+        batch_size = x.shape[0]
+        w, h = x.shape[-2:]
         random_output = torch.rand(
             (batch_size, self.num_classes, w, h), device=x.device
         )  # Random scalar per sample

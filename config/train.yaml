@@ -18,13 +18,18 @@ defaults:
   - metric: IoU
 
   # Data and augmentation
-  - dataset: Cityscapes
-  - augmentation/train: null #tensor
-  - augmentation/validation: null
-  - augmentation/test: null
+  - dataset: cityscapes
+  - augmentation/train: shape_flip_color
+  - augmentation/val: norm
+  - augmentation/test: norm
+  - augmentation/cfg: cityscapes
 
     # Experiment override
   - optional experiment:
+
+#augmentation:
+#  cfg:
+#    patch_size: [512,512]
 
 lr: 0.001
 epochs: 2

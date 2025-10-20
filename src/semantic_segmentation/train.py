@@ -4,7 +4,6 @@ import torch
 from hydra.utils import instantiate
 from lightning import Callback
 from lightning.pytorch.callbacks import LearningRateMonitor
-from omegaconf import OmegaConf
 
 from semantic_segmentation.lightning_utils.checkpointing import ReducedModelCheckpoint
 from semantic_segmentation.lightning_utils.logging import (
@@ -21,8 +20,9 @@ set_lightning_logging()
 
 @hydra.main(version_base=None, config_path="../../config", config_name="train")
 def train(cfg):
+    log.info(f"Output Directory:  {hydra.core.hydra_config.HydraConfig.get().runtime.output_dir}")
+
     # --- Logging Config, Torch and GPU information--- #
-    log.info(OmegaConf.to_yaml(cfg, resolve=True))
     log.info(f"Available GPUs: {torch.cuda.device_count()} - {torch.cuda.get_device_name()}")
     log.info(f"Selected GPUs: {cfg.trainer.devices}")
     log.info(f"CUDA version: {torch._C._cuda_getCompiledVersion()}")
@@ -58,21 +58,20 @@ def train(cfg):
     cfg.num_devices = num_devices
     cfg.steps = steps_global_train
     cfg.effective_batch_size = effective_bs_train
-
-    # Training: BS 32 - Devices 3 - ACCGB 7 --> effective BS 672
-    # Training: Len 9991 - effBS 672 --> steps 14 - total 28
-    # Number of steps: 30
-
+    log.info(f"Training Dataset: {len_train}")
     log.info(
-        f"Training: BS {bs_train} - Devices {num_devices} - ACCGB {accumulate_grad_batches} --> effective BS {effective_bs_train}"
+        f"     Batch Size: {bs_train} | Devices: {num_devices} | Accumulate Grad Batches: {accumulate_grad_batches} | Effective BS: {effective_bs_train}"
     )
     log.info(
-        f"Training: Len {len_train} - effBS {effective_bs_train} --> steps {steps_epoch_train} - total {steps_global_train}"
+        f"     Steps per Epoch: {steps_epoch_train} | Epochs: {cfg.epochs} | Total Steps: {steps_global_train}"
     )
 
-    log.info(f"Validation: BS {bs_val} - Devices {num_devices} --> effective BS {effective_bs_val}")
+    log.info(f"Validation Dataset: {len_val}")
     log.info(
-        f"Validation: Len {len_val} - effBS {effective_bs_val} --> steps {steps_epoch_val} - total {steps_global_val} "
+        f"     Batch Size: {bs_val} | Devices: {num_devices} | Effective BS: {effective_bs_val}"
+    )
+    log.info(
+        f"     Steps per Epoch: {steps_epoch_val} | Epochs: {cfg.epochs} | Total Steps: {steps_global_val}"
     )
 
     # --- Initialize the Model --- #
@@ -125,7 +124,17 @@ def train(cfg):
         val_dataloaders=datamodule.val_dataloader(),
         ckpt_path=cfg.paths.get("ckpt_path"),
     )
-    log.info(f"Number of steps: {trainer.global_step}")
+
+    # --- Log Training Summary --- #
+    log.info(f"Total Number of Training epochs: {trainer.current_epoch}")
+    log.info(f"Total Number of Training steps: {trainer.global_step}")
+
+    metric_dict = model.metric_val_best.compute()
+    metric_name = [m.replace("metric/", "") for m in metric_dict][0]
+    metric_val = [v.item() for v in metric_dict.values()][0]
+    log.info(f"Best Validation Metric: {metric_name} = {metric_val}")
+
+    # --- Run Test --- #
     if cfg.settings.get("test_after_fit", False):
         datamodule.setup("test")
         trainer.test(

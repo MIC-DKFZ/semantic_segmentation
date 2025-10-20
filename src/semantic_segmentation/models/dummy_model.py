@@ -3,15 +3,19 @@ import torch.nn as nn
 
 
 class DummyModel(nn.Module):
-    def __init__(self, device: torch.device = None, *args, **kwargs) -> None:
+    def __init__(self, num_classes, device: torch.device = None, *args, **kwargs) -> None:
         super().__init__()
+        self.num_classes = num_classes
         self.device = device or torch.device("cpu")
         self.to(self.device)
         self.custom_param = torch.nn.Parameter(torch.tensor(1.0, requires_grad=True))
 
     def forward(self, x: torch.Tensor) -> dict[str, torch.Tensor]:
-        batch_size = x.shape[0]
-        random_output = torch.rand(batch_size, device=x.device)  # Random scalar per sample
+        batch_size, w, h = x.shape[:3]
+
+        random_output = torch.rand(
+            (batch_size, self.num_classes, w, h), device=x.device
+        )  # Random scalar per sample
         return self.custom_param * random_output
 
     def to(self, *args, **kwargs):

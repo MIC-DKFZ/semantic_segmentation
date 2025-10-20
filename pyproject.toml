@@ -34,6 +34,8 @@ dependencies = [
     "torch",
     "torchmetrics",
     "torchvision",
+    "vidata",
+    "napari_data_inspection",
 ]
 
 

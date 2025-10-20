@@ -1,2 +1,0 @@
-my_metric:
-  _target_: semantic_segmentation.metric.dummy.DummyMetric

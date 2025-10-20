@@ -1,0 +1,16 @@
+CrossEntropy:
+  _target_: torch.nn.CrossEntropyLoss
+  multiplier: 1.0
+  ignore_index: 255
+CrossEntropyAux1:
+  _target_: torch.nn.CrossEntropyLoss
+  multiplier: 0.4
+  ignore_index: 255
+CrossEntropyAux2:
+  _target_: torch.nn.CrossEntropyLoss
+  multiplier: 0.05
+  ignore_index: 255
+CrossEntropyAux3:
+  _target_: torch.nn.CrossEntropyLoss
+  multiplier: 0.05
+  ignore_index: 255

@@ -1,0 +1,7 @@
+target_metric: IoU
+target_interval: step
+mode: max
+on_train: False
+IoU:
+  _target_: semantic_segmentation.metrics.semantic_segmentation.iou.IoU
+  num_classes: 19

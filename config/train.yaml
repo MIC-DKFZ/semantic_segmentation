@@ -14,11 +14,11 @@ defaults:
   - trainer: default
   - optimizer: ADAMW
   - lr_scheduler: CosineAnnealing
-  - loss: dummy
-  - metric: dummy
+  - loss: CE
+  - metric: IoU
 
   # Data and augmentation
-  - dataset: dummy
+  - dataset: Cityscapes
   - augmentation/train: null #tensor
   - augmentation/validation: null
   - augmentation/test: null
@@ -30,9 +30,9 @@ lr: 0.001
 epochs: 2
 #batch_size: 16
 batch_size:
-  train: 32
-  val: 16
-  test: 16
+  train: 4
+  val: 4
+  test: 4
 num_workers: 8
 tag: "dev"
 

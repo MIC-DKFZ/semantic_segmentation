@@ -2,11 +2,12 @@ from typing import Union
 
 import cv2
 import hydra
-import numpy as np
 from lightning import LightningDataModule
 from omegaconf import DictConfig
 from torch.utils.data import DataLoader, Dataset
+from vidata import ConfigManager, LayerConfigManager
 
+from semantic_segmentation.datasets.base_dataset import BaseDataset
 from semantic_segmentation.lightning_utils.logging import RankedLogger
 
 log = RankedLogger(__name__, rank_zero_only=True)
@@ -54,7 +55,15 @@ class BaseDataModule(LightningDataModule):
         """
         return cfg.get(key, fallback) if isinstance(cfg, DictConfig) else cfg
 
-    def _build_dataset(self, split: str) -> Dataset:
+    def _build_dataset(
+        self,
+        image_layer: LayerConfigManager,
+        label_layer: LayerConfigManager,
+        split: str,
+        fold: int | None = None,
+        *args,
+        **kwargs,
+    ) -> Dataset:
         """Instantiate a dataset for a given split using Hydra config.
 
         Args:
@@ -65,37 +74,38 @@ class BaseDataModule(LightningDataModule):
         """
         aug_cfg = self.augmentation.get(split, None)
         augmentation = hydra.utils.instantiate(aug_cfg)
-        return hydra.utils.instantiate(self.dataset, augmentation=augmentation, split=split)
+
+        img_fm = image_layer.file_manager(split, fold)
+        lbl_fm = label_layer.file_manager(split, fold)
+
+        img_lo = image_layer.data_loader()
+        lbl_lo = label_layer.data_loader()
+        return BaseDataset(img_fm, lbl_fm, img_lo, lbl_lo, transforms=augmentation)
 
     def setup(self, stage: str | None = None) -> None:
+        dataset_cm = ConfigManager(self.dataset)
+        image_layer = dataset_cm.layer("Images")
+        label_layer = dataset_cm.layer("Labels")
 
         if stage in (None, "fit"):
-            self.train_dataset = self._build_dataset("train")
-            log.info(
-                f"Train Dataset - Size: {len(self.train_dataset)} - Batch Size: {self.batch_size_train} - Steps per Epoch: {len(self.train_dataset)//self.batch_size_train}"
-            )
+            self.train_dataset = self._build_dataset(image_layer, label_layer, "train")
 
         if stage in (None, "fit", "validate"):
-            self.val_dataset = self._build_dataset("val")
-            log.info(
-                f"Validation Dataset - Size: {len(self.val_dataset)} - Batch Size: {self.batch_size_val} - Steps per Epoch: {int(np.ceil(len(self.val_dataset) / self.batch_size_val))}"
-            )
+            self.val_dataset = self._build_dataset(image_layer, label_layer, "val")
 
         if stage in (None, "test"):
-            self.test_dataset = self._build_dataset("test")
-            log.info(
-                f"Test Dataset - Size: {len(self.test_dataset)} - Batch Size: {self.batch_size_test} - Steps per Epoch: {int(np.ceil(len(self.test_dataset) / self.batch_size_test))}"
-            )
+            self.test_dataset = self._build_dataset(image_layer, label_layer, "test")
 
         if stage in (None, "predict"):
-            aug_cfg = self.augmentation.get("test", None)
-            augmentation = hydra.utils.instantiate(aug_cfg)
-            self.predict_dataset = hydra.utils.instantiate(
-                self.dataset, augmentation=augmentation, split="predict"
-            )
-            log.info(
-                f"Prediction Dataset - Size: {len(self.predict_dataset)} - Batch Size: {self.batch_size_test} - Steps: {int(np.ceil(len(self.predict_dataset) / self.batch_size_test))}"
-            )
+            pass  # TODO
+            # aug_cfg = self.augmentation.get("test", None)
+            # augmentation = hydra.utils.instantiate(aug_cfg)
+            # self.predict_dataset = hydra.utils.instantiate(
+            #     self.dataset, augmentation=augmentation, split="predict"
+            # )
+            # log.info(
+            #     f"Prediction Dataset - Size: {len(self.predict_dataset)} - Batch Size: {self.batch_size_test} - Steps: {int(np.ceil(len(self.predict_dataset) / self.batch_size_test))}"
+            # )
 
     def train_dataloader(self) -> DataLoader:
         """Train Dataloader."""

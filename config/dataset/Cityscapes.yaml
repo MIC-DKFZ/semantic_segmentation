@@ -1,0 +1,36 @@
+name: Cityscapes
+root_cityscapes: ${root_cityscapes}
+layers:
+  - name: Images
+    type: image
+    path: ${root_cityscapes}/leftImg8bit_trainvaltest/leftImg8bit/
+    file_type: .png
+    pattern: "train/*/*"
+    backend:
+    channels: 3
+    file_stack: False
+  - name: Labels
+    type: semseg
+    path: ${root_cityscapes}/gtFine_trainvaltest_processed/gtFine/
+    file_type: .png
+    pattern: "train/*/*"
+    backend:
+    classes: 19
+    ignore_bg: True
+    ignore_index: 255
+
+# Splitting (optional)
+splits:
+  train:
+    Images: # empty -> use defaults
+    Labels: # empty -> use defaults
+  val:
+    Images:
+      pattern: "val/*/*" # overwrite pattern for validation
+    Labels:
+      pattern: "val/*/*" # overwrite pattern for validation
+  test:
+    Images:
+      pattern: "val/*/*" # use val data
+    Labels:
+      pattern: "val/*/*" #use val data

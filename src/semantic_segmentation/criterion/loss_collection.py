@@ -36,9 +36,8 @@ class LossCollection:
         ):
             for name, loss_fn in losses.items():
                 weight = weights[name]
-                loss = loss_fn(x, target)
+                loss = loss_fn(x, target.long())
                 total_loss += weight * loss
-
                 key = f"{name}_{i}" if len(pred) > 1 else name
                 loss_dict[key] = loss
         return total_loss, loss_dict

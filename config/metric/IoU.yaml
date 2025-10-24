@@ -4,4 +4,5 @@ mode: max
 on_train: False
 IoU:
   _target_: semantic_segmentation.metrics.semantic_segmentation.iou.IoU
-  num_classes: 19
+  num_classes: ${num_classes}
+  ignore_bg: ${ignore_bg}

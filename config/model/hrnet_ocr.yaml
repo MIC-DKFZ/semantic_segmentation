@@ -1,0 +1,73 @@
+name: hrnet_ocr
+pretrained: True
+pretrained_on: Paddle #ImageNet
+available_weights:
+  ImageNet: hrnetv2_w48_imagenet_pretrained.pth
+  Paddle: HRNet_W48_C_ssld_pretrained.pth
+  Mapillary: mapillary_ocrnet.HRNet_Mscale_fast-rattlesnake.pth
+
+model:
+  _target_: semantic_segmentation.models.hrnet_ocr.get_seg_model
+  cfg:
+    DATASET:
+      NUM_CLASSES: ${num_classes}
+    MODEL:
+      PRETRAINED: ${model.pretrained}
+      PRETRAINED_WEIGHTS: ${paths.weights_root}/${model.available_weights.${model.pretrained_on}}
+      ALIGN_CORNERS: True
+      INPUT_CHANNELS: 3
+      OCR:
+        MID_CHANNELS: 512
+        KEY_CHANNELS: 256
+        DROPOUT: 0.05
+        SCALE: 1
+      EXTRA:
+        FINAL_CONV_KERNEL: 1
+        STAGE1:
+          NUM_MODULES: 1
+          NUM_RANCHES: 1
+          BLOCK: BOTTLENECK
+          NUM_BLOCKS:
+            - 4
+          NUM_CHANNELS:
+            - 64
+          FUSE_METHOD: SUM
+        STAGE2:
+          NUM_MODULES: 1
+          NUM_BRANCHES: 2
+          BLOCK: BASIC
+          NUM_BLOCKS:
+            - 4
+            - 4
+          NUM_CHANNELS:
+            - 48
+            - 96
+          FUSE_METHOD: SUM
+        STAGE3:
+          NUM_MODULES: 4
+          NUM_BRANCHES: 3
+          BLOCK: BASIC
+          NUM_BLOCKS:
+            - 4
+            - 4
+            - 4
+          NUM_CHANNELS:
+            - 48
+            - 96
+            - 192
+          FUSE_METHOD: SUM
+        STAGE4:
+          NUM_MODULES: 3
+          NUM_BRANCHES: 4
+          BLOCK: BASIC
+          NUM_BLOCKS:
+            - 4
+            - 4
+            - 4
+            - 4
+          NUM_CHANNELS:
+            - 48
+            - 96
+            - 192
+            - 384
+          FUSE_METHOD: SUM

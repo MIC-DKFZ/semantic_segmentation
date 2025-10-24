@@ -24,7 +24,7 @@ class LossCollection:
             self.loss_weights.append(weights)
 
     def __call__(self, pred, target):
-        if isinstance(input, dict):
+        if isinstance(pred, dict):
             pred = list(pred.values())
         if not isinstance(pred, list):
             pred = [pred]

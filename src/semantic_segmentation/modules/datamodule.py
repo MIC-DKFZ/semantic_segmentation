@@ -1,6 +1,5 @@
 from typing import Union
 
-import cv2
 import hydra
 from lightning import LightningDataModule
 from omegaconf import DictConfig
@@ -11,8 +10,6 @@ from semantic_segmentation.datasets.base_dataset import BaseDataset
 from semantic_segmentation.lightning_utils.logging import RankedLogger
 
 log = RankedLogger(__name__, rank_zero_only=True)
-
-cv2.setNumThreads(0)
 
 
 class BaseDataModule(LightningDataModule):
@@ -84,8 +81,8 @@ class BaseDataModule(LightningDataModule):
 
     def setup(self, stage: str | None = None) -> None:
         dataset_cm = ConfigManager(self.dataset)
-        image_layer = dataset_cm.layer("Images")
-        label_layer = dataset_cm.layer("Labels")
+        image_layer = dataset_cm["Images"]
+        label_layer = dataset_cm["Labels"]
 
         if stage in (None, "fit"):
             self.train_dataset = self._build_dataset(image_layer, label_layer, "train")

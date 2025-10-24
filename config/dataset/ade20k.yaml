@@ -1,0 +1,33 @@
+name: ADE20K
+# preprocessing: src/semantic_segmentation/datasets/preprocessing/preprocess_ade20k.py
+
+# Define Image and Label Layers
+layers:
+  Images:
+    type: image
+    path: ${root_ade20k}/images/train
+    file_type: .jpg
+    channels: 3
+  Labels:
+    type: semseg
+    path: ${root_ade20k/labels/train
+    file_type: .png
+    classes: 150
+    ignore_bg: False
+    ignore_index: 255
+
+# Define train/val/test split
+splits:
+  train:
+    Images: # empty -> use defaults
+    Labels: # empty -> use defaults
+  val:
+    Images:
+      path: ${root_ade20k}/images/val
+    Labels:
+      path: ${root_ade20k}/labels/val
+  test:
+    Images:
+      path: ${root_ade20k}/images/val
+    Labels:
+      path: ${root_ade20k}/labels/val

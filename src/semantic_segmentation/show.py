@@ -7,8 +7,15 @@ from semantic_segmentation.modules.datamodule import BaseDataModule
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--split", type=str, choices=["train", "val", "test"], default="train", help="Dataset split"
+    )
+    parser.add_argument("--fold", type=int, default=0, help="Cross-validation fold")
+    parser.add_argument("--no_aug", action="store_true", help="Disable augmentations")
     args, overrides = parser.parse_known_args()
-    split = "train"
+    split = args.split
+    no_aug = args.no_aug
+
     # --- Compose Hydra Config --- #
     hydra.initialize(config_path="../../config", version_base="1.3")
     cfg = hydra.compose(
@@ -19,7 +26,7 @@ if __name__ == "__main__":
 
     datamodule = BaseDataModule(
         cfg.dataset,
-        cfg.get("augmentation", {}),
+        cfg.get("augmentation", {}) if not no_aug else {},
         batch_size=cfg.batch_size,
         num_workers=cfg.num_workers,
     )
@@ -35,4 +42,4 @@ if __name__ == "__main__":
         raise ValueError(f"{split} is not a valid split")
 
     print(f"Dataset {cfg.dataset.name} | Split {split} | Size = len {len(dataset)}")
-    run_dataset_inspection(dataset)
+    run_dataset_inspection(dataset, channel_first=not no_aug, bg_class=cfg.get("ignore_index", 0))

@@ -1,36 +1,33 @@
 name: Cityscapes
-root_cityscapes: ${root_cityscapes}
+# preprocessing: src/semantic_segmentation/datasets/preprocessing/preprocess_cityscapes.py
+
+# Define Image and Label Layers
 layers:
-  - name: Images
+  Images:
     type: image
-    path: ${root_cityscapes}/leftImg8bit_trainvaltest/leftImg8bit/
+    path: ${root_cityscapes}/images/train
     file_type: .png
-    pattern: "train/*/*"
-    backend:
     channels: 3
-    file_stack: False
-  - name: Labels
+  Labels:
     type: semseg
-    path: ${root_cityscapes}/gtFine_trainvaltest_processed/gtFine/
+    path: ${root_cityscapes}/labels/train
     file_type: .png
-    pattern: "train/*/*"
-    backend:
     classes: 19
-    ignore_bg: True
+    ignore_bg: False
     ignore_index: 255
 
-# Splitting (optional)
+# Define train/val/test split
 splits:
   train:
     Images: # empty -> use defaults
     Labels: # empty -> use defaults
   val:
     Images:
-      pattern: "val/*/*" # overwrite pattern for validation
+      path: ${root_cityscapes}/images/val
     Labels:
-      pattern: "val/*/*" # overwrite pattern for validation
+      path: ${root_cityscapes}/labels/val
   test:
     Images:
-      pattern: "val/*/*" # use val data
+      path: ${root_cityscapes}/images/val
     Labels:
-      pattern: "val/*/*" #use val data
+      path: ${root_cityscapes}/labels/val

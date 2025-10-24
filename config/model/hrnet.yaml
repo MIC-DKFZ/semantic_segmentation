@@ -8,13 +8,13 @@ available_weights:
   Fish: hrnet_fishinspector.pth
 
 model:
-  _target_: src.models.hrnet.get_seg_model
+  _target_: semantic_segmentation.models.hrnet.get_seg_model
   cfg:
     DATASET:
-      NUM_CLASSES: ${dataset.num_classes}
+      NUM_CLASSES: ${num_classes}
     MODEL:
       PRETRAINED: ${model.pretrained}
-      PRETRAINED_WEIGHTS: ${ROOT_DIR}/pretrained/${model.available_weights.${model.pretrained_on}}
+      PRETRAINED_WEIGHTS: ${paths.weights_root}/${model.available_weights.${model.pretrained_on}}
       ALIGN_CORNERS: False
       INPUT_CHANNELS: 3
       EXTRA:

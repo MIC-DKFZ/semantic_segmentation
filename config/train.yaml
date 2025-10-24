@@ -10,7 +10,7 @@ defaults:
   - logger: tensorboard
 
   # Model and Training
-  - model: dummy
+  - model: hrnet
   - trainer: default
   - optimizer: ADAMW
   - lr_scheduler: CosineAnnealing
@@ -40,6 +40,15 @@ batch_size:
   test: 4
 num_workers: 8
 tag: "dev"
+num_classes: ${dataset.layers.Labels.classes}
+ignore_bg: ${dataset.layers.Labels.ignore_bg}
+ignore_index: ${dataset.layers.Labels.ignore_index}
+
+inference:
+  tta: True
+  h_flip: ${augmentation.cfg.hflip} # TTA: Enables/disables horizontal flipping during.
+  v_flip: ${augmentation.cfg.vflip} # TTA: Enables/disables vertical flipping during.
+  scales: [0.5, 1.0, 1.5] # TTA: Use different scales for scaling input images.
 
 # These will be updated during run time
 steps:

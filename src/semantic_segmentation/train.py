@@ -81,6 +81,7 @@ def train(cfg):
         scheduler_cfg=cfg.get("lr_scheduler", None),
         loss_cfg=cfg.loss,
         metric_cfg=cfg.metric,
+        inference_cfg=cfg.get("inference", None),
     )
     if cfg.settings.compile:
         model = torch.compile(model)
@@ -142,6 +143,14 @@ def train(cfg):
             dataloaders=datamodule.test_dataloader(),
             ckpt_path="best" if cfg.settings.get("save_best", False) else None,
         )
+
+        metric_dict = {
+            k.replace("metric_test/", ""): v.item()
+            for k, v in model.trainer.logged_metrics.items()
+            if k.startswith("metric_test/")
+        }
+        for k, v in metric_dict.items():
+            log.info(f"Test Metric: {k} = {v}")
 
 
 if __name__ == "__main__":

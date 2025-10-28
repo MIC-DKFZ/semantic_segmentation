@@ -1,11 +1,11 @@
 _target_: albumentations.Compose
 transforms:
-  - _target_: src.semantic_segmentation.augmentations.base_augmentations.shape_pipeline
+  - _target_: semantic_segmentation.augmentations.base_augmentations.shape_pipeline
     # Get the Data into the correct shape using crop/pad or resize, also do scaling
     crop: ${augmentation.cfg.crop_size}
     resize: ${augmentation.cfg.resize_size}
     scale: ${augmentation.cfg.scale_limit}
-  - _target_: src.semantic_segmentation.augmentations.base_augmentations.flip_pipeline
+  - _target_: semantic_segmentation.augmentations.base_augmentations.flip_pipeline
     # Flip the data
     hflip: ${augmentation.cfg.hflip}
     vflip: ${augmentation.cfg.vflip}

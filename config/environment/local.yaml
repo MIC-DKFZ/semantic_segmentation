@@ -1,13 +1,9 @@
 #@package _global_
-paths:
-  data_root: /media/l727r/data
-  weights_root: /home/l727r/Desktop/Project_Utils/Semantic_Segmentation/pretrained
-  output_dir: /home/l727r/Desktop/Project_Utils/Semantic_Segmentation/logs
+root_data: ${dataset.root_data}
+root_weights: /home/l727r/Desktop/Project_Utils/Semantic_Segmentation/pretrained_weights
+output_dir: /home/l727r/Desktop/Project_Utils/Semantic_Segmentation/logs
 
-root_cityscapes: ${paths.data_root}/Datasets/cityscapes
-root_ade20k: ${paths.data_root}/Datasets/ADEChallengeData2016
-root_voc2010_context: ${paths.data_root}/Datasets/VOC2010_Context
-root_lib: ${paths.data_root}/Datasets/LIB
+ROOT_DIR: ${oc.env:PACKAGE_ROOT}
 
 settings:
   save_last: False

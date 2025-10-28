@@ -1,20 +1,20 @@
 _target_: albumentations.Compose
 transforms:
-  - _target_: src.semantic_segmentation.augmentations.base_augmentations.shape_pipeline
+  - _target_: semantic_segmentation.augmentations.base_augmentations.shape_pipeline
     # Get the Data into the correct shape using crop/pad or resize, also do scaling
     crop: ${augmentation.cfg.crop_size}
     resize: ${augmentation.cfg.resize_size}
     scale: ${augmentation.cfg.scale_limit}
-  - _target_: src.semantic_segmentation.augmentations.base_augmentations.flip_pipeline
+  - _target_: semantic_segmentation.augmentations.base_augmentations.flip_pipeline
     # Flip the data
     hflip: ${augmentation.cfg.hflip}
     vflip: ${augmentation.cfg.vflip}
     p: 0.5
-  - _target_: src.semantic_segmentation.augmentations.base_augmentations.color_pipeline
+  - _target_: semantic_segmentation.augmentations.base_augmentations.color_pipeline
     # Including basic color transformations with moderate intensity.
     # Includes: brightness, contrast, gamma correction, saturation adjustments, hue adjustments, and noise addition
     p: 0.4
-  - _target_: src.semantic_segmentation.augmentations.base_augmentations.spatial_pipeline
+  - _target_: semantic_segmentation.augmentations.base_augmentations.spatial_pipeline
     # Including basic spatial transformations without changing the shape of the data.
     # Includes: shear, translation, rotation, and 90-degree rotations
     p: 0.5

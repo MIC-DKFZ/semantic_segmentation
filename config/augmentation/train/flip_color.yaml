@@ -1,6 +1,6 @@
 _target_: albumentations.Compose
 transforms:
-  - _target_: src.semantic_segmentation.augmentations.base_augmentations.flip_pipeline
+  - _target_: semantic_segmentation.augmentations.base_augmentations.flip_pipeline
     # Flip the data
     hflip: ${augmentation.cfg.hflip}
     vflip: ${augmentation.cfg.vflip}

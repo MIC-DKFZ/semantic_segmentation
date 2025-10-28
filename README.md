@@ -12,6 +12,16 @@ pip install -e ./
 
 **Note**: PyTorch may require a manual installation depending on your OS/GPU. Follow the instructions [here](https://pytorch.org/get-started/locally/#start-locally).
 
+# Models
+
+1. Download the weights a place them in the `pretrained_weights folder`
+2. Change the
+
+| Model                                             | Download Weights                                                                    | Config File                 |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------- |
+| HRNet ([Source][hrnet_seg], [Paper][hrnet_paper]) | [`Source`][hrnet_weights] [`ImageNet`][hrnet_imagenet] [`PaddleClas`][hrnet_paddle] | [`hrnet.yaml`][hrnet_cfg]   |
+| OCR ([Source][hrnet_seg], [Paper][ocr_paper])     | Use HRNet weights above ⇑                                                           | [`hrnet_ocr.yaml`][ocr_cfg] |
+
 # Datasets
 
 **Preprocessing Instructions:**
@@ -33,14 +43,15 @@ pip install -e ./
        └── val
    ```
 5. **(Optional) Delete raw data** - it is not needed anymore
+6. **Adopt the root_data argument** in the config files (config/datasets/{dataset_name}.yaml) to output_dir used in the preprocessing script
 
-| Dataset            | Reference                                                  | Download                                                                                               | Size (train/val) | Classes | preprocessing_script          |
-| ------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ---------------- | ------- | ----------------------------- |
-| **Cityscapes**     | [Website][cs], [Paper][cs_ref]                             | [`Images`][cs_images] [`Labels`][cs_labels]                                                            | 2.975 / 500      | 19      | preprocess_cityscapes.py      |
-| **PASCAL-Context** | [Website1][voc], [Website2][voc_context], [Paper][voc_ref] | [`Images`][voc_images] [`Labels`][voc_labels]                                                          | 4.998 / 5.105    | 59      | preprocess_voc2010_context.py |
-| **ADE20K**         | [Website][ade], [Paper][ade_ref]                           | [`Images+Labels`][ade_data]                                                                            | 20.2010/2.000    | 150     | preprocess_ade20k.py          |
-| **COCO Stuff**     | [Website][coco], [Paper][coco_ref]                         | [`Images(train)`][coco_train] [`Images(val)`][coco_val] [`Labels`][coco_labels]                        | 118.287/5.000    | 182     | preprocess_cocostuff.py       |
-| **LIB**            | [Website][lib], [Paper][lib_ref]                           | [`Images`][lib_images] (trainVal_Images.zip) [`Labels`][lib_labels] (TrainVal_parsing_annotations.zip) | 30.462/10.000    | 19      | preprocess_lib.py             |
+| Dataset                                                                       | Download                                                                                               | Config File                       | Preprocessing Script                      | Size (train/val) | Classes |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------- | ----------------------------------------- | ---------------- | ------- |
+| **Cityscapes** ([Source][cs], [Paper][cs_ref])                                | [`Images`][cs_images] [`Labels`][cs_labels]                                                            | [`cityscapes.yaml`][cs_cfg]       | [`preprocess_cityscapes.py`][cs_ps]       | 2.975 / 500      | 19      |
+| **PASCAL-Context** ([Source1][voc], [Source2][voc_context], [Paper][voc_ref]) | [`Images`][voc_images] [`Labels`][voc_labels]                                                          | [`voc2010_context.yaml`][voc_cfg] | [`preprocess_voc2010_context.py`][voc_ps] | 4.998 / 5.105    | 59      |
+| **ADE20K** ([Source][ade], [Paper][ade_ref])                                  | [`Images+Labels`][ade_data]                                                                            | [`ade20k.yaml`][ade_cfg]          | [`preprocess_ade20k.py `][ade_ps]         | 20.2010/2.000    | 150     |
+| **COCO Stuff** ([Source][coco], [Paper][coco_ref])                            | [`Images(train)`][coco_train] [`Images(val)`][coco_val] [`Labels`][coco_labels]                        | [`coco_stuff.yaml`][coco_cfg]     | [`preprocess_cocostuff.py`][coco_ps]      | 118.287/5.000    | 182     |
+| **LIB** ([Source][lib], [Paper][lib_ref])                                     | [`Images`][lib_images] (trainVal_Images.zip) [`Labels`][lib_labels] (TrainVal_parsing_annotations.zip) | [`lib.yaml`][lib_cfg]             | [`preprocess_lib.py`][lib_ps]             | 30.462/10.000    | 19      |
 
 # Acknowledgements
 
@@ -55,25 +66,43 @@ of [Helmholtz Imaging](https://www.helmholtz-imaging.de/).
 This repository plugin was generated with [copier] using the [napari-plugin-template].
 
 [ade]: http://sceneparsing.csail.mit.edu/
+[ade_cfg]: config/dataset/ade20k.yaml
 [ade_data]: http://data.csail.mit.edu/places/ADEchallenge/ADEChallengeData2016.zip
+[ade_ps]: src/semantic_segmentation/datasets/preprocessing/process_ade20k.py
 [ade_ref]: https://openaccess.thecvf.com/content_cvpr_2017/papers/Zhou_Scene_Parsing_Through_CVPR_2017_paper.pdf
 [coco]: https://github.com/nightrome/cocostuff?tab=readme-ov-file
+[coco_cfg]: config/dataset/coco_stuff.yaml
 [coco_labels]: http://calvin.inf.ed.ac.uk/wp-content/uploads/data/cocostuffdataset/stuffthingmaps_trainval2017.zip
+[coco_ps]: src/semantic_segmentation/datasets/preprocessing/preprocess_cocostuff.py
 [coco_ref]: https://arxiv.org/pdf/1612.03716
 [coco_train]: http://images.cocodataset.org/zips/train2017.zip
 [coco_val]: http://images.cocodataset.org/zips/val2017.zip
 [copier]: https://copier.readthedocs.io/en/stable/
 [cs]: https://www.cityscapes-dataset.com/
+[cs_cfg]: config/dataset/cityscapes.yaml
 [cs_images]: https://www.cityscapes-dataset.com/file-handling/?packageID=3
 [cs_labels]: https://www.cityscapes-dataset.com/file-handling/?packageID=1
+[cs_ps]: src/semantic_segmentation/datasets/preprocessing/process_cityscapes.py
 [cs_ref]: https://openaccess.thecvf.com/content_cvpr_2016/papers/Cordts_The_Cityscapes_Dataset_CVPR_2016_paper.pdf
+[hrnet_cfg]: config/model/hrnet.yaml
+[hrnet_imagenet]: https://1drv.ms/u/s!Aus8VCZ_C_33dKvqI6pBZlifgJk
+[hrnet_paddle]: https://github.com/HRNet/HRNet-Image-Classification/releases/download/PretrainedWeights/HRNet_W48_C_ssld_pretrained.pth
+[hrnet_paper]: https://arxiv.org/pdf/1904.04514
+[hrnet_seg]: https://github.com/HRNet/HRNet-Semantic-Segmentation
+[hrnet_weights]: https://github.com/HRNet/HRNet-Image-Classification?tab=readme-ov-file#imagenet-pretrained-models
 [lib]: https://drive.google.com/drive/folders/1ZjNrTb7T_SsOdck76qDcd5OHkFEU0C6Q
+[lib_cfg]: config/dataset/lib.yaml
 [lib_images]: https://drive.google.com/drive/folders/1ZjNrTb7T_SsOdck76qDcd5OHkFEU0C6Q
 [lib_labels]: https://drive.google.com/drive/folders/1ZjNrTb7T_SsOdck76qDcd5OHkFEU0C6Q
+[lib_ps]: src/semantic_segmentation/datasets/preprocessing/process_lib.py
 [lib_ref]: https://openaccess.thecvf.com/content_cvpr_2017/papers/Gong_Look_Into_Person_CVPR_2017_paper.pdf
 [napari-plugin-template]: https://github.com/napari/napari-plugin-template
+[ocr_cfg]: config/model/hrnet_ocr.yaml
+[ocr_paper]: https://arxiv.org/pdf/1909.11065
 [voc]: http://host.robots.ox.ac.uk/pascal/VOC/voc2010/index.html#devkit
+[voc_cfg]: config/dataset/voc2010_context.yaml
 [voc_context]: https://cs.stanford.edu/~roozbeh/pascal-context/
 [voc_images]: http://host.robots.ox.ac.uk/pascal/VOC/voc2010/VOCtrainval_03-May-2010.tar
 [voc_labels]: https://cs.stanford.edu/~roozbeh/pascal-context/trainval.tar.gz
+[voc_ps]: src/semantic_segmentation/datasets/preprocessing/process_voc2010_context.py
 [voc_ref]: https://www.cv-foundation.org/openaccess/content_cvpr_2014/papers/Mottaghi_The_Role_of_2014_CVPR_paper.pdf

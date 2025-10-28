@@ -123,7 +123,7 @@ def train(cfg):
         model,
         train_dataloaders=datamodule.train_dataloader(),
         val_dataloaders=datamodule.val_dataloader(),
-        ckpt_path=cfg.paths.get("ckpt_path"),
+        ckpt_path=cfg.get("ckpt_path"),
     )
 
     # --- Log Training Summary --- #

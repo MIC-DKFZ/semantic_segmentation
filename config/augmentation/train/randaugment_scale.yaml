@@ -1,11 +1,11 @@
 _target_: albumentations.Compose
 transforms:
-  - _target_: src.semantic_segmentation.randaugment.randaugment_pipeline
+  - _target_: semantic_segmentation.randaugment.randaugment_pipeline
     # Randaugment Pipeline combining spatial and color augmentations + scaling is enabled here
     N: ${augmentation.cfg.N}
     M: ${augmentation.cfg.M}
     p: 0.5
-  - _target_: src.semantic_segmentation.base_augmentations.flip_pipeline
+  - _target_: semantic_segmentation.base_augmentations.flip_pipeline
     # Flip the data
     hflip: ${augmentation.cfg.hflip}
     vflip: ${augmentation.cfg.vflip}

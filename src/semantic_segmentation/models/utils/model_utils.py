@@ -42,7 +42,9 @@ def update_state_dict(
     if os.path.isfile(weight_file):
         # Loading weights from path and extract state_dict
         log.info(f"Loading {name}: Loading weights: {weight_file}")
-        pretrained_dict = torch.load(weight_file, weights_only=True, map_location="cpu")
+        pretrained_dict = torch.load(
+            weight_file, weights_only=True, map_location="cpu"
+        )  # , weights_only=True
         # pretrained_dict = torch.load(weight_file, map_location="cpu"{"cuda:0": "cpu"})
         if "state_dict" in pretrained_dict:
             pretrained_dict = pretrained_dict["state_dict"]

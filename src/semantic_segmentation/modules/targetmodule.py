@@ -57,7 +57,6 @@ class TargetModule(LightningModule):
 
         self.save_hyperparameters(logger=False)
 
-        print("MOCO", model_cfg)
         self.model = self.build_model(model_cfg)
 
         self.criterion = self.build_criterion(loss_cfg)

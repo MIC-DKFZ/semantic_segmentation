@@ -4,7 +4,7 @@ __pycache__/
 *$py.class
 
 logs/*
-
+*playground.py
 # checkpoints
 *.pth
 *.pt

@@ -1,6 +1,7 @@
 #@package _global_
 paths:
-  output_dir: /dkfz/cluster/gpu/checkpoints/OE0441/l727r/Hydra_Lightning
+  output_dir: /dkfz/cluster/gpu/checkpoints/OE0441/l727r/logs
+  weights_root: /home/l727r/Semantic_Segmentation/pretrained_weights
 
 settings:
   progress_bar: False

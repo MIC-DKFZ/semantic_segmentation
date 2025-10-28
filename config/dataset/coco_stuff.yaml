@@ -1,16 +1,17 @@
 name: COCO_Stuff
 # preprocessing: src/semantic_segmentation/datasets/preprocessing/preprocess_cocostuff.py
+root_data: /media/l727r/data/Datasets
 
 # Define Image and Label Layers
 layers:
   Images:
     type: image
-    path: ${root_coco_stuff}/images/train
+    path: ${root_data}/COCO_Stuff/images/train
     file_type: .jpg
     channels: 3
   Labels:
     type: semseg
-    path: ${root_coco_stuff}/labels/train
+    path: ${root_data}/COCO_Stuff/labels/train
     file_type: .png
     classes: 20
     ignore_bg: False
@@ -23,11 +24,11 @@ splits:
     Labels: # empty -> use defaults
   val:
     Images:
-      path: ${root_coco_stuff}/images/val
+      path: ${root_data}/COCO_Stuff/images/val
     Labels:
-      path: ${root_coco_stuff}/labels/val
+      path: ${root_data}/COCO_Stuff/labels/val
   test:
     Images:
-      path: ${root_coco_stuff}/images/val
+      path: ${root_data}/COCO_Stuff/images/val
     Labels:
-      path: ${root_coco_stuff}/labels/val
+      path: ${root_data}/COCO_Stuff/labels/val

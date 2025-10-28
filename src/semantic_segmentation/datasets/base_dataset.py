@@ -32,7 +32,10 @@ class BaseDataset(Dataset):
 
         image_file = self.image_file_manager[idx]
         label_file = self.label_file_manager[idx]
-        meta = {"file_name": self.image_file_manager.get_name(image_file, False)}
+        meta = {
+            "file_name": self.image_file_manager.get_name(image_file, False),
+            "label_name": self.label_file_manager.get_name(label_file, False),
+        }
 
         image, _ = self.image_loader(image_file)
         label, _ = self.label_loader(label_file)

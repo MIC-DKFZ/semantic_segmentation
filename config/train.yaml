@@ -5,7 +5,6 @@ defaults:
   - hydra: default
   - settings: default
   - environment: local
-
   # Logging
   - logger: tensorboard
 
@@ -25,6 +24,7 @@ defaults:
   - augmentation/cfg: cityscapes
 
     # Experiment override
+  #- optional environment:
   - optional experiment:
 
 #augmentation:

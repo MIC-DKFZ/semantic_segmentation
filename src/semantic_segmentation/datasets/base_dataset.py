@@ -15,6 +15,7 @@ class BaseDataset(Dataset):
         image_loader: BaseLoader,
         label_loader: BaseLoader,
         transforms: A.BasicTransform | None = None,
+        num_samples: int | None = None,
     ):
         self.image_file_manager = image_file_manager
         self.label_file_manager = label_file_manager
@@ -25,20 +26,22 @@ class BaseDataset(Dataset):
 
         self.image_loader = image_loader
         self.label_loader = label_loader
-
         self.transforms = transforms
+        self.num_samples = num_samples
 
     def __getitem__(self, idx):
+        idx = idx % len(self.image_file_manager)
 
         image_file = self.image_file_manager[idx]
         label_file = self.label_file_manager[idx]
         meta = {
-            "file_name": self.image_file_manager.get_name(image_file, False),
-            "label_name": self.label_file_manager.get_name(label_file, False),
+            "file_name": self.image_file_manager.name_from_path(image_file, False),
+            "label_name": self.label_file_manager.name_from_path(label_file, False),
         }
 
         image, _ = self.image_loader(image_file)
         label, _ = self.label_loader(label_file)
+
         if self.transforms is not None:
             transformed = self.transforms(image=image, mask=label)
             image = transformed["image"]
@@ -46,4 +49,7 @@ class BaseDataset(Dataset):
         return image, label, meta
 
     def __len__(self):
-        return len(self.image_file_manager)
+        if self.num_samples is not None:
+            return self.num_samples
+        else:
+            return len(self.image_file_manager)

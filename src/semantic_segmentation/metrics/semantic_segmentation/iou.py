@@ -1,5 +1,3 @@
-from typing import Dict, Union
-
 import torch
 
 from semantic_segmentation.metrics.semantic_segmentation.confmat import ConfusionMatrix
@@ -50,7 +48,7 @@ class IoU(ConfusionMatrix):
 
         return IoU
 
-    def compute(self) -> Union[Dict[str, torch.Tensor], torch.Tensor]:
+    def compute(self) -> dict[str, torch.Tensor] | torch.Tensor:
         """Compute the IoU from the confusion matrix. Depended on initialization return mean IoU and
         IoU per class or only mean IoU.
 
@@ -58,10 +56,7 @@ class IoU(ConfusionMatrix):
             Union[Dict[str, torch.Tensor],torch.Tensor]: IoU for each class
         """
         IoU = self.get_iou_from_mat(self.mat.clone())
-        if self.ignore_bg:
-            mIoU = torch.nanmean(IoU[1:])  # .mean()
-        else:
-            mIoU = torch.nanmean(IoU)  # .mean()
+        mIoU = torch.nanmean(IoU[1:]) if self.ignore_bg else torch.nanmean(IoU)
 
         if self.per_class:
             IoU = {self.name + "_" + self.labels[i]: IoU[i] for i in range(len(IoU))}

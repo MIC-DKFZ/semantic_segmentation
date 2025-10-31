@@ -1,4 +1,4 @@
-from typing import Any, List, Tuple
+from typing import Any
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -14,7 +14,7 @@ class ConfusionMatrix(Metric):
 
     full_state_update = False
 
-    def __init__(self, num_classes: int, labels: List[str] = None) -> None:
+    def __init__(self, num_classes: int, labels: list[str] | None = None) -> None:
         """Create an empty confusion matrix.
 
         Args:
@@ -60,63 +60,3 @@ class ConfusionMatrix(Metric):
 
     def compute(self) -> Any:
         """No compute is done for Confusion Matrix."""
-        pass
-
-    def plot(self) -> Tuple[Any]:
-        """
-        save the raw and normalized confusion matrix (self.mat) as image/figure to tensorboard
-        Adopted from: https://www.tensorflow.org/tensorboard/image_summaries
-
-        Args:
-            trainer(pl.Trainer): The trainer itself to access the logger and parameters like current epoch etc.
-
-        Returns:
-            Tuple[Any]: fig, ax
-        """
-
-        def mat_to_figure(mat: List[np.ndarray], name: List[str], normalized: [bool]) -> Tuple[Any]:
-            """Matrix to plt figure.
-
-            Args:
-                mat (List[np.ndarray]): Confusion Matrix as np array of shape n x n, with n = number of classes
-                name (List[str]): title of the image
-                normalized ([bool]): if the matrix at the corresponding position is normalized for range of colorbar
-
-            Returns:
-                Figure: Visualization of the Confusion matrix
-            """
-            num_figures = len(name)
-            figure, axes = plt.subplots(1, num_figures, figsize=(4 * num_figures, 4))
-
-            for i in range(0, num_figures):
-                ax = axes[i]
-                cax = ax.imshow(mat[i], interpolation="nearest", cmap=plt.cm.viridis)
-                ax.set_title(name[i])
-                if normalized[i]:
-                    cax.set_clim(0, 1)
-                # ax.colorbar()
-                figure.colorbar(cax, ax=ax)
-
-                tick_marks = np.arange(len(self.labels))
-                if len(self.labels) <= 50:
-                    ax.set_xticks(tick_marks, self.labels, rotation=-45)
-                    ax.set_yticks(tick_marks, self.labels)
-
-                ax.set_ylabel("True label")
-                ax.set_xlabel("Predicted label")
-            plt.tight_layout()
-            plt.close(figure)
-            return figure, axes
-
-        # Logging Confusion Matrix
-        confmat = self.mat.detach().cpu().numpy()
-        confmat_norm = np.around(
-            confmat.astype("float") / confmat.sum(axis=1)[:, np.newaxis], decimals=2
-        )
-
-        # figure = mat_to_figure(confmat, "Confusion Matrix")
-        return mat_to_figure(
-            [confmat, confmat_norm],
-            ["Confusion Matrix", "Confusion Matrix (normalized)"],
-            [False, True],
-        )

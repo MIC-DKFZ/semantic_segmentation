@@ -1,5 +1,7 @@
 import albumentations as A
 
+from semantic_segmentation.augmentations.keypointcrop import KeypointSafeRandomCrop
+
 
 def shape_pipeline(
     crop: tuple[int, int] | None = None,
@@ -39,7 +41,9 @@ def shape_pipeline(
     transforms = []
     if scale is not None and resize is None and crop is None:
         # This scaling does not change the image dimensions
-        transforms.append(A.Affine(scale=scale, p=1.0, mode=border_mode, keep_ratio=True))
+        transforms.append(
+            A.Affine(scale=scale, p=1.0, mode=border_mode, keep_ratio=True, balanced_scale=True)
+        )
 
     elif resize is not None:
         transforms.append(A.Resize(height=resize[0], width=resize[1], p=1.0))
@@ -62,7 +66,7 @@ def shape_pipeline(
                 p=1.0,
             )
         )
-        transforms.append(A.RandomCrop(height=crop[0], width=crop[1], p=1.0))
+        transforms.append(KeypointSafeRandomCrop(height=crop[0], width=crop[1], p=1.0))
     return A.Compose(transforms)
 
 

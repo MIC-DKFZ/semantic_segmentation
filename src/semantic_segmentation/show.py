@@ -27,6 +27,7 @@ if __name__ == "__main__":
     datamodule = BaseDataModule(
         cfg.dataset,
         cfg.get("augmentation", {}) if not no_aug else {},
+        cfg.get("training", {}),
         batch_size=cfg.batch_size,
         num_workers=cfg.num_workers,
     )

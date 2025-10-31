@@ -32,6 +32,7 @@ def train(cfg):
     datamodule = BaseDataModule(
         cfg.dataset,
         cfg.get("augmentation", {}),
+        cfg.get("training", {}),
         batch_size=cfg.batch_size,
         num_workers=cfg.num_workers,
     )
@@ -39,7 +40,9 @@ def train(cfg):
 
     # --- Number of Devices and Number of Steps --- #
     len_train = len(datamodule.train_dataset)
+    num_samples_train = len(datamodule.train_dataset.image_file_manager)
     len_val = len(datamodule.val_dataset)
+    num_samples_val = len(datamodule.val_dataset.image_file_manager)
     bs_train = datamodule.batch_size_train
     bs_val = datamodule.batch_size_val
     accumulate_grad_batches = cfg.trainer.get("accumulate_grad_batches", 1)
@@ -58,7 +61,7 @@ def train(cfg):
     cfg.num_devices = num_devices
     cfg.steps = steps_global_train
     cfg.effective_batch_size = effective_bs_train
-    log.info(f"Training Dataset: {len_train}")
+    log.info(f"Training Dataset with length {len_train} and {num_samples_train} Samples")
     log.info(
         f"     Batch Size: {bs_train} | Devices: {num_devices} | Accumulate Grad Batches: {accumulate_grad_batches} | Effective BS: {effective_bs_train}"
     )
@@ -66,7 +69,7 @@ def train(cfg):
         f"     Steps per Epoch: {steps_epoch_train} | Epochs: {cfg.epochs} | Total Steps: {steps_global_train}"
     )
 
-    log.info(f"Validation Dataset: {len_val}")
+    log.info(f"Validation Dataset: {len_val} and {num_samples_val}")
     log.info(
         f"     Batch Size: {bs_val} | Devices: {num_devices} | Effective BS: {effective_bs_val}"
     )

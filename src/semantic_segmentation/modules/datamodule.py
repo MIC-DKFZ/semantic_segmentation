@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Union
 
 import hydra
@@ -7,6 +8,7 @@ from torch.utils.data import DataLoader, Dataset
 from vidata import ConfigManager, LayerConfigManager
 
 from semantic_segmentation.datasets.base_dataset import BaseDataset
+from semantic_segmentation.datasets.sampling_dataset import SamplingDataset
 from semantic_segmentation.lightning_utils.logging import RankedLogger
 
 log = RankedLogger(__name__, rank_zero_only=True)
@@ -17,6 +19,7 @@ class BaseDataModule(LightningDataModule):
         self,
         dataset: DictConfig,
         augmentation: DictConfig,
+        training: DictConfig,
         batch_size: Union[int, DictConfig],
         num_workers: int,
     ) -> None:
@@ -32,6 +35,7 @@ class BaseDataModule(LightningDataModule):
         self.save_hyperparameters(logger=False)
         self.dataset = dataset
         self.augmentation = augmentation
+        self.training = training
 
         self.batch_size_train = self._get_batch_size(batch_size, "train", batch_size)
         self.batch_size_val = self._get_batch_size(batch_size, "val", self.batch_size_train)
@@ -54,6 +58,7 @@ class BaseDataModule(LightningDataModule):
 
     def _build_dataset(
         self,
+        dataset_cls,
         image_layer: LayerConfigManager,
         label_layer: LayerConfigManager,
         split: str,
@@ -77,21 +82,63 @@ class BaseDataModule(LightningDataModule):
 
         img_lo = image_layer.data_loader()
         lbl_lo = label_layer.data_loader()
-        return BaseDataset(img_fm, lbl_fm, img_lo, lbl_lo, transforms=augmentation)
+        # return BaseDataset(img_fm, lbl_fm, img_lo, lbl_lo, transforms=augmentation)
+        return dataset_cls(img_fm, lbl_fm, img_lo, lbl_lo, *args, transforms=augmentation, **kwargs)
 
     def setup(self, stage: str | None = None) -> None:
         dataset_cm = ConfigManager(self.dataset)
         image_layer = dataset_cm["Images"]
         label_layer = dataset_cm["Labels"]
 
+        dataset_cls: Dataset
         if stage in (None, "fit"):
-            self.train_dataset = self._build_dataset(image_layer, label_layer, "train")
+            if self.training.get("sampling"):
+                dataset_cls = SamplingDataset
+                args = {
+                    "random_sampling": self.training.get("random_sampling"),
+                    "sampling_dir": Path(dataset_cm.config.root_data) / "sampling_data",
+                    "ignore_index": label_layer.ignore_index,
+                    "ignore_bg": label_layer.ignore_bg,
+                }
+            else:
+                dataset_cls = BaseDataset
+                args = {}
+
+            num_steps = self.training.get("num_steps").get("train")
+            args["num_samples"] = (
+                num_steps * self.batch_size_train if num_steps is not None else num_steps
+            )
+
+            self.train_dataset = self._build_dataset(
+                dataset_cls, image_layer, label_layer, "train", **args
+            )
 
         if stage in (None, "fit", "validate"):
-            self.val_dataset = self._build_dataset(image_layer, label_layer, "val")
+            if self.training.get("pseudo_validation"):
+                dataset_cls = SamplingDataset
+                args = {
+                    "random_sampling": 0,
+                    "sampling_dir": Path(dataset_cm.config.root_data) / "sampling_data",
+                    "ignore_index": label_layer.ignore_index,
+                    "ignore_bg": label_layer.ignore_bg,
+                }
+            else:
+                dataset_cls = BaseDataset
+                args = {}
+
+            num_steps = self.training.get("num_steps").get("val")
+            args["num_samples"] = (
+                num_steps * self.batch_size_val if num_steps is not None else num_steps
+            )
+
+            self.val_dataset = self._build_dataset(
+                dataset_cls, image_layer, label_layer, "val", **args
+            )
+
+            # self.val_dataset = self._build_dataset(image_layer, label_layer, "val")
 
         if stage in (None, "test"):
-            self.test_dataset = self._build_dataset(image_layer, label_layer, "test")
+            self.test_dataset = self._build_dataset(BaseDataset, image_layer, label_layer, "test")
 
         if stage in (None, "predict"):
             pass  # TODO

@@ -40,10 +40,22 @@ batch_size:
   test: 4
 num_workers: 8
 tag: "dev"
+
+# Effective dataset parameters (pulled from data.group)
 num_classes: ${dataset.layers.Labels.classes}
 ignore_bg: ${dataset.layers.Labels.ignore_bg}
 ignore_index: ${dataset.layers.Labels.ignore_index}
 
+# Training extras
+training:
+  sampling: True
+  random_sampling: 0.3
+  pseudo_validation: True
+  num_steps: # optional
+    train: 250
+    val: 125
+
+# Inference / TTA
 inference:
   tta: True
   h_flip: ${augmentation.cfg.hflip} # TTA: Enables/disables horizontal flipping during.
@@ -51,6 +63,7 @@ inference:
   scales: [0.5, 1.0, 1.5] # TTA: Use different scales for scaling input images.
 
 # These will be updated during run time
+
 steps:
 num_devices:
 effective_batch_size:

@@ -1,5 +1,3 @@
-from typing import Dict, Union
-
 import torch
 
 from semantic_segmentation.metrics.semantic_segmentation.confmat import ConfusionMatrix
@@ -50,7 +48,7 @@ class Dice(ConfusionMatrix):
 
         return Dice
 
-    def compute(self) -> Union[Dict[str, torch.Tensor], torch.Tensor]:
+    def compute(self) -> dict[str, torch.Tensor] | torch.Tensor:
         """Compute the Dice from the confusion matrix. Depended on initialization return mean Dice
         and Dice per class or only mean Dice.
 
@@ -58,14 +56,7 @@ class Dice(ConfusionMatrix):
             Union[Dict[str, torch.Tensor],torch.Tensor]: Dice for each class
         """
         Dice = self.get_dice_from_mat(self.mat.clone())
-
-        # if self.replace_nan:
-        #     Dice[Dice.isnan()] = 0.0
-
-        if self.ignore_bg:
-            mDice = torch.nanmean(Dice[1:])  # .mean()
-        else:
-            mDice = torch.nanmean(Dice)  # mean()
+        mDice = torch.nanmean(Dice[1:]) if self.ignore_bg else torch.nanmean(Dice)  # .mean()
 
         if self.per_class:
             if self.ignore_bg:

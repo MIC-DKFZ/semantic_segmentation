@@ -9,7 +9,7 @@ logs/*
 *.pth
 *.pt
 *.ckpt
-
+*.sh
 # C extensions
 *.so
 

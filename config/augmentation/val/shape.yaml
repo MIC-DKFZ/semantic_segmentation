@@ -1,0 +1,10 @@
+_target_: albumentations.Compose
+transforms:
+  - _target_: semantic_segmentation.augmentations.base_pipelines.shape_val_pipeline
+    # Get the Data into the correct shape using crop/pad or resize, also do scaling
+    target_size: ${augmentation.cfg.target_size}
+    policy: ${augmentation.cfg.policy}
+  - _target_: albumentations.Normalize
+    mean: ${augmentation.cfg.mean}
+    std: ${augmentation.cfg.std}
+  - _target_: albumentations.pytorch.ToTensorV2

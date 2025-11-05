@@ -59,7 +59,7 @@ class TargetModule(LightningModule):
 
         self.model = self.build_model(model_cfg)
 
-        self.criterion = self.build_criterion(loss_cfg)
+        self.loss_cfg = loss_cfg
 
         self.metric_cfg = metric_cfg
         self.metric_mode = self.metric_cfg.get("mode", "max")
@@ -84,10 +84,11 @@ class TargetModule(LightningModule):
 
     def build_criterion(self, cfg: DictConfig) -> LossCollection:
         """Instantiates the loss function(s) from config."""
-        return LossCollection(cfg)
+        return LossCollection(cfg, self.device)
 
     def setup(self, stage: str | None = None) -> None:
         """Set up metrics depending on training stage."""
+        self.criterion = self.build_criterion(self.loss_cfg)
         if stage in (None, "fit"):
             self.metric_train = (
                 MetricModule(self.metric_cfg, prefix="metric_train/")

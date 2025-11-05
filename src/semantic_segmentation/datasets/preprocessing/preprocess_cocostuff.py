@@ -2,9 +2,26 @@ import argparse
 import shutil
 from pathlib import Path
 
+import numpy as np
+from vidata.io import load_image, save_image
 from vidata.utils.multiprocess import multiprocess_iter
 
-from semantic_segmentation.datasets.preprocessing.utils import get_file_names, reduce_class_id
+from semantic_segmentation.datasets.preprocessing.utils import get_file_names
+
+REMOVED_CLASS_IDS = [12, 26, 29, 30, 45, 66, 68, 69, 71, 83, 91]
+REMAINED_CLASS_IDS = [
+    cls for cls in np.arange(0, 182) if cls + 1 not in REMOVED_CLASS_IDS
+]  # Class ids are already reduced by 1 and between 0-181 and 255 already ignore index
+label_mapping = {old: new for new, old in enumerate(REMAINED_CLASS_IDS)}
+
+
+def process_label(file_in: str, file_out: str) -> None:
+    """Process a single file."""
+    mask, _ = load_image(file_in)
+    mask_mapped = np.ones_like(mask, dtype=np.uint8) * 255
+    for k, v in label_mapping.items():
+        mask_mapped[mask == k] = v
+    save_image(mask_mapped, file_out)
 
 
 def preprocess_coco(input_dir, output_dir, num_processes):
@@ -58,7 +75,7 @@ def preprocess_coco(input_dir, output_dir, num_processes):
     files_out = train_lbl_out + val_lbl_out
 
     multiprocess_iter(
-        reduce_class_id,
+        process_label,
         iterables={"file_in": files_in, "file_out": files_out},
         p=num_processes,
         desc=f"Processing {ds_name} Labels",

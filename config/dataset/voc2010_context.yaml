@@ -7,11 +7,13 @@ layers:
   Images:
     type: image
     path: ${root_data}/images/train
+    backend: cv2RGB
     file_type: .jpg
     channels: 3
   Labels:
     type: semseg
     path: ${root_data}/labels/train
+    backend: cv2
     file_type: .png
     classes: 59
     ignore_bg: False

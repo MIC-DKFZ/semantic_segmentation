@@ -91,11 +91,12 @@ class BaseDataModule(LightningDataModule):
         label_layer = dataset_cm["Labels"]
 
         dataset_cls: Dataset
-        if stage in (None, "fit"):
+        if stage in (None, "train", "fit"):
             if self.training.get("sampling"):
                 dataset_cls = SamplingDataset
                 args = {
                     "random_sampling": self.training.get("random_sampling"),
+                    "num_sampling_points": self.training.get("num_sampling_points", 10000),
                     "sampling_dir": Path(dataset_cm.config.root_data) / "sampling_data",
                     "ignore_index": label_layer.ignore_index,
                     "ignore_bg": label_layer.ignore_bg,
@@ -113,7 +114,7 @@ class BaseDataModule(LightningDataModule):
                 dataset_cls, image_layer, label_layer, "train", **args
             )
 
-        if stage in (None, "fit", "validate"):
+        if stage in (None, "fit", "val", "validate"):
             if self.training.get("pseudo_validation"):
                 dataset_cls = SamplingDataset
                 args = {

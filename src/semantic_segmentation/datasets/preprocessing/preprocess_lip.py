@@ -7,9 +7,9 @@ from vidata.utils.multiprocess import multiprocess_iter
 from semantic_segmentation.datasets.preprocessing.utils import get_file_names, reduce_class_id
 
 
-def preprocess_lib(input_dir, output_dir, num_processes):
+def preprocess_lip(input_dir, output_dir, num_processes):
     """Preprocess the cityscapes dataset by remapping the class ids into the 19 class format."""
-    ds_name = "LIB"
+    ds_name = "LIP"
     input_dir = Path(input_dir)
     output_dir = Path(output_dir) / ds_name
 
@@ -88,4 +88,4 @@ if __name__ == "__main__":
     output_dir = args.output_dir
     p = args.num_processes
 
-    preprocess_lib(input_dir, output_dir, p)
+    preprocess_lip(input_dir, output_dir, p)

@@ -5,7 +5,7 @@ from typing import Any
 
 import numpy as np
 from vidata.file_manager import FileManager
-from vidata.io import save_json
+from vidata.io import save_jsongz
 from vidata.loaders import BaseLoader
 from vidata.utils.multiprocess import multiprocess_iter
 
@@ -31,6 +31,7 @@ class SamplerPreprocessor:
         output_dir: str | Path,
         num_sampling_points: int = 10000,
         num_processes: int = 16,
+        chunk_size: int = 128,
         ignore_index: int = 255,
         ignore_bg: bool = False,
     ):
@@ -39,6 +40,7 @@ class SamplerPreprocessor:
         self.label_loader = label_loader
         self.num_sampling_points = num_sampling_points
         self.num_processes = num_processes
+        self.chunk_size = chunk_size
         self.output_dir = Path(output_dir)
         self.ignore_index = ignore_index
         self.ignore_bg = ignore_bg
@@ -49,18 +51,20 @@ class SamplerPreprocessor:
             "label_file": self.lbl_fm.name_from_path(label_file, False),
         }
         output_file = self.output_dir / "coords" / f"{meta['label_file']}.npz"
-        if output_file.exists():
-            return
 
         label, _ = self.label_loader(label_file)  # [...
         meta["shape"] = label.shape
-
         counts = np.bincount(label.ravel())  # length = max(label)+1
         unique_vals = np.nonzero(counts)[0]
         counts = counts[unique_vals]
 
         MAX_PIXELS_PER_CLASS = 1_000_000_000
-        use_i32 = (label.shape[0] * label.shape[1]) <= np.iinfo(np.int32).max
+
+        idx_max_val = label.shape[0] * label.shape[1]
+        idx_dtype = np.uint64
+        idx_dtype = np.uint32 if idx_max_val <= np.iinfo(np.int32).max else idx_dtype
+        idx_dtype = np.uint16 if idx_max_val <= np.iinfo(np.uint16).max else idx_dtype
+        # use_i32 = (label.shape[0] * label.shape[1]) <= np.iinfo(np.int32).max
 
         self.rng = np.random.default_rng()
 
@@ -94,9 +98,10 @@ class SamplerPreprocessor:
                 n = flat_idx.size
 
             # Sample up to K indices without replacement from the pool
-            k = min(self.num_sampling_points, n)
+            # We do not have to sample more than each 2nd point
+            k = min(self.num_sampling_points, max(n // 2, 1))
             sel = self.rng.choice(n, size=k, replace=False)
-            chosen_flat = flat_idx[sel].astype(np.int32 if use_i32 else np.int64)
+            chosen_flat = flat_idx[sel].astype(idx_dtype)  # np.int32 if use_i32 else np.int64)
 
             # Convert to (y, x)
             if chosen_flat.size == 0:
@@ -112,8 +117,10 @@ class SamplerPreprocessor:
         np.savez(output_file, meta=json.dumps(meta), **sampled_points)
 
     def setup(self):
-        img_files = []
         lbl_files = []
+        img_files = []
+        lbl_names = []
+        img_names = []
 
         # only process files which not already exist
         for lbl_file, img_file in zip(self.lbl_fm, self.img_fm, strict=False):
@@ -122,12 +129,17 @@ class SamplerPreprocessor:
             if _output.exists():
                 continue
             else:
-                img_files.append(img_file)
                 lbl_files.append(lbl_file)
+                img_files.append(img_file)
+                img_names.append(self.img_fm.name_from_path(img_file, False))
+                lbl_names.append(self.lbl_fm.name_from_path(lbl_file, False))
 
         if len(lbl_files) > 0:
             multiprocess_iter(
-                self.setup_case, [lbl_files, img_files], desc="Collect Sampling Points"
+                self.setup_case,
+                [lbl_files, img_files],
+                desc="Collect Sampling Points",
+                p=self.num_processes,
             )
 
     def collate(self):
@@ -139,4 +151,4 @@ class SamplerPreprocessor:
             for cls in entry["unique"]:
                 class_to_files[cls].append(file_name)
         class_to_files = dict(sorted(class_to_files.items()))
-        save_json(class_to_files, self.output_dir / "sampling_class_map.json")
+        save_jsongz(class_to_files, self.output_dir / "sampling_class_map.json.gz")

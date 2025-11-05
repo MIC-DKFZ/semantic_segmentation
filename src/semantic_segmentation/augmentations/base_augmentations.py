@@ -1,6 +1,6 @@
 import albumentations as A
 
-from semantic_segmentation.augmentations.keypointcrop import KeypointSafeRandomCrop
+from semantic_segmentation.augmentations.transforms.keypointcrop import KeypointSafeRandomCrop
 
 
 def shape_pipeline(

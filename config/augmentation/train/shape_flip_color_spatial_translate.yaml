@@ -1,0 +1,24 @@
+_target_: albumentations.Compose
+transforms:
+  - _target_: semantic_segmentation.augmentations.base_pipelines.shape_train_pipeline
+    # Get the Data into the correct shape using crop/pad or resize, also do scaling
+    target_size: ${augmentation.cfg.target_size}
+    policy: ${augmentation.cfg.policy}
+    scale: ${augmentation.cfg.scale}
+  - _target_: semantic_segmentation.augmentations.base_pipelines.flip_pipeline
+    # Flip the data
+    hflip: ${augmentation.cfg.hflip}
+    vflip: ${augmentation.cfg.vflip}
+    p: 0.5
+  - _target_: semantic_segmentation.augmentations.base_pipelines.color_spatial_pipeline
+    # Including basic color transformations with moderate intensity.
+    # Includes: brightness, contrast, gamma correction, saturation adjustments, hue adjustments, and noise addition
+    color_intensity: ${augmentation.cfg.color_intensity}
+    spatial_intensity: ${augmentation.cfg.spatial_intensity}
+    num_ops: ${augmentation.cfg.num_ops}
+    color_p: 1
+    spatial_p: 1
+  - _target_: albumentations.Normalize
+    mean: ${augmentation.cfg.mean}
+    std: ${augmentation.cfg.std}
+  - _target_: albumentations.pytorch.ToTensorV2

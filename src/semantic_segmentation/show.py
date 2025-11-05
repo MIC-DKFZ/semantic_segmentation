@@ -31,7 +31,7 @@ if __name__ == "__main__":
         batch_size=cfg.batch_size,
         num_workers=cfg.num_workers,
     )
-    datamodule.setup(None)
+    datamodule.setup(split)
 
     if split == "train":
         dataset = datamodule.train_dataset
@@ -43,4 +43,6 @@ if __name__ == "__main__":
         raise ValueError(f"{split} is not a valid split")
 
     print(f"Dataset {cfg.dataset.name} | Split {split} | Size = len {len(dataset)}")
+    if hasattr(dataset, "transforms"):
+        print("Transforms", dataset.transforms)
     run_dataset_inspection(dataset, channel_first=not no_aug, bg_class=cfg.get("ignore_index", 0))

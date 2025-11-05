@@ -1,20 +1,22 @@
-name: LIB
+name: LIP
 # preprocessing: src/semantic_segmentation/datasets/preprocessing/preprocess_lib.py
-root_data: /media/l727r/data/Datasets/LIB
+root_data: /media/l727r/data/Datasets/LIP
 
 # Define Image and Label Layers
 layers:
   Images:
     type: image
     path: ${root_data}/images/train
+    backend: cv2RGB
     file_type: .jpg
     channels: 3
     file_stack: False
   Labels:
     type: semseg
     path: ${root_data}/labels/train
+    backend: cv2
     file_type: .png
-    classes: 20
+    classes: 19
     ignore_bg: False
     ignore_index: 255
 

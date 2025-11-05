@@ -45,13 +45,23 @@ pip install -e ./
 5. **(Optional) Delete raw data** - it is not needed anymore
 6. **Adopt the root_data argument** in the config files (config/datasets/{dataset_name}.yaml) to output_dir used in the preprocessing script
 
-| Dataset                                                                       | Download                                                                                               | Config File                       | Preprocessing Script                      | Size (train/val) | Classes |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------- | ----------------------------------------- | ---------------- | ------- |
-| **Cityscapes** ([Source][cs], [Paper][cs_ref])                                | [`Images`][cs_images] [`Labels`][cs_labels]                                                            | [`cityscapes.yaml`][cs_cfg]       | [`preprocess_cityscapes.py`][cs_ps]       | 2.975 / 500      | 19      |
-| **PASCAL-Context** ([Source1][voc], [Source2][voc_context], [Paper][voc_ref]) | [`Images`][voc_images] [`Labels`][voc_labels]                                                          | [`voc2010_context.yaml`][voc_cfg] | [`preprocess_voc2010_context.py`][voc_ps] | 4.998 / 5.105    | 59      |
-| **ADE20K** ([Source][ade], [Paper][ade_ref])                                  | [`Images+Labels`][ade_data]                                                                            | [`ade20k.yaml`][ade_cfg]          | [`preprocess_ade20k.py `][ade_ps]         | 20.2010/2.000    | 150     |
-| **COCO Stuff** ([Source][coco], [Paper][coco_ref])                            | [`Images(train)`][coco_train] [`Images(val)`][coco_val] [`Labels`][coco_labels]                        | [`coco_stuff.yaml`][coco_cfg]     | [`preprocess_cocostuff.py`][coco_ps]      | 118.287/5.000    | 182     |
-| **LIB** ([Source][lib], [Paper][lib_ref])                                     | [`Images`][lib_images] (trainVal_Images.zip) [`Labels`][lib_labels] (TrainVal_parsing_annotations.zip) | [`lib.yaml`][lib_cfg]             | [`preprocess_lib.py`][lib_ps]             | 30.462/10.000    | 19      |
+| Dataset                                                                       | Download                                                                                               | Config File                       | Preprocessing Script                      | Size (train/val) | Classes | Image Size (height/width) |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------- | ----------------------------------------- | ---------------- | ------- | ------------------------- |
+| **Cityscapes** ([Source][cs], [Paper][cs_ref])                                | [`Images`][cs_images] [`Labels`][cs_labels]                                                            | [`cityscapes.yaml`][cs_cfg]       | [`preprocess_cityscapes.py`][cs_ps]       | 2.975 / 500      | 19      | 1024 / 2048               |
+| **PASCAL-Context** ([Source1][voc], [Source2][voc_context], [Paper][voc_ref]) | [`Images`][voc_images] [`Labels`][voc_labels]                                                          | [`voc2010_context.yaml`][voc_cfg] | [`preprocess_voc2010_context.py`][voc_ps] | 4.998 / 5.105    | 59      | 71-500 / 142-500          |
+| **ADE20K** ([Source][ade], [Paper][ade_ref])                                  | [`Images+Labels`][ade_data]                                                                            | [`ade20k.yaml`][ade_cfg]          | [`preprocess_ade20k.py `][ade_ps]         | 20.210 / 2.000   | 150     | 96-2100 / 130-2100        |
+| **COCO Stuff** ([Source][coco], [Paper][coco_ref])                            | [`Images(train)`][coco_train] [`Images(val)`][coco_val] [`Labels`][coco_labels]                        | [`coco_stuff.yaml`][coco_cfg]     | [`preprocess_cocostuff.py`][coco_ps]      | 118.287 / 5.000  | 182     | 51-640 / 59-640           |
+| **LIP** ([Source][lip], [Paper][lip_ref])                                     | [`Images`][lip_images] (trainVal_Images.zip) [`Labels`][lip_labels] (TrainVal_parsing_annotations.zip) | [`lip.yaml`][lip_cfg]             | [`preprocess_lip.py`][lip_ps]             | 30.462 / 10.000  | 19      | 36-640 / 21-640           |
+
+# Data Augmentation
+
+How To get data into the same shape?
+
+| Strategy          | Train (random, no full coverage)               | Val/Test (full coverage, deterministic)                                                                                  | Pseudo Val (not deterministic, no full coverage) |
+| ----------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| resize            | `Resize` -> Model -> Loss                      | `Resize` -> Model -> `Undo Resize` -> Metric                                                                             | `Resize` -> Model -> Metric                      |
+| crop_pad          | `PadRandomCrop` -> Model -> Loss               | **A)** `PadOnly` -> Model -> `Undo Pad `-> Metric <br> **B)** `Sample Patches` -> Model ->` Aggregate Patches` -> Metric | `PadRandomCrop` -> Model -> Metric               |
+| resize_short_crop | `ResizeShort` -> `RandomCrop` -> Model -> Loss | `ResizeShort` -> `Sample Patches` -> Model -> `Aggregate Patches` -> Metric                                              | `ResizeShort` -> `RandomCrop` -> Model -> Metric |
 
 # Acknowledgements
 
@@ -90,12 +100,12 @@ This repository plugin was generated with [copier] using the [napari-plugin-temp
 [hrnet_paper]: https://arxiv.org/pdf/1904.04514
 [hrnet_seg]: https://github.com/HRNet/HRNet-Semantic-Segmentation
 [hrnet_weights]: https://github.com/HRNet/HRNet-Image-Classification?tab=readme-ov-file#imagenet-pretrained-models
-[lib]: https://drive.google.com/drive/folders/1ZjNrTb7T_SsOdck76qDcd5OHkFEU0C6Q
-[lib_cfg]: config/dataset/lib.yaml
-[lib_images]: https://drive.google.com/drive/folders/1ZjNrTb7T_SsOdck76qDcd5OHkFEU0C6Q
-[lib_labels]: https://drive.google.com/drive/folders/1ZjNrTb7T_SsOdck76qDcd5OHkFEU0C6Q
-[lib_ps]: src/semantic_segmentation/datasets/preprocessing/process_lib.py
-[lib_ref]: https://openaccess.thecvf.com/content_cvpr_2017/papers/Gong_Look_Into_Person_CVPR_2017_paper.pdf
+[lip]: https://drive.google.com/drive/folders/1ZjNrTb7T_SsOdck76qDcd5OHkFEU0C6Q
+[lip_cfg]: config/dataset/lip.yaml
+[lip_images]: https://drive.google.com/drive/folders/1ZjNrTb7T_SsOdck76qDcd5OHkFEU0C6Q
+[lip_labels]: https://drive.google.com/drive/folders/1ZjNrTb7T_SsOdck76qDcd5OHkFEU0C6Q
+[lip_ps]: src/semantic_segmentation/datasets/preprocessing/process_lip.py
+[lip_ref]: https://openaccess.thecvf.com/content_cvpr_2017/papers/Gong_Look_Into_Person_CVPR_2017_paper.pdf
 [napari-plugin-template]: https://github.com/napari/napari-plugin-template
 [ocr_cfg]: config/model/hrnet_ocr.yaml
 [ocr_paper]: https://arxiv.org/pdf/1909.11065

@@ -1,27 +1,30 @@
+from typing import Any
+
+import torch
 from hydra.utils import instantiate
-from omegaconf import ListConfig, OmegaConf
+from omegaconf import OmegaConf
 
 
 class LossCollection:
-    def __init__(self, cfg):
-        self.loss_groups = []
-        self.loss_weights = []
+    def __init__(
+        self,
+        cfg,
+        device: torch.device,
+    ):
+        self.device = device
         weight_key = "multiplier"
 
-        if not isinstance(cfg, (list | ListConfig)):
-            cfg = [cfg]
+        loss_cfg = OmegaConf.to_container(cfg, resolve=True)
+        group_multiplier = loss_cfg.pop(weight_key, 1.0)
 
-        for loss_cfg in cfg:
-            OmegaConf.set_struct(loss_cfg, False)
-            group_multiplier = loss_cfg.pop(weight_key, 1.0)
-
-            loss_fns = {}
-            weights = {}
-            for name, c in loss_cfg.items():
-                weights[name] = c.pop(weight_key, 1.0) * group_multiplier
-                loss_fns[name] = instantiate(c)
-            self.loss_groups.append(loss_fns)
-            self.loss_weights.append(weights)
+        self.loss_functions: dict[str, Any] = {}
+        self.loss_weights: dict[str, float] = {}
+        for name, c in loss_cfg.items():
+            if "_target_" in c:
+                self.loss_weights[name] = c.pop(weight_key, 1.0) * group_multiplier
+                if "weight" in c:
+                    c["weight"] = torch.tensor(c["weight"])
+                self.loss_functions[name] = instantiate(c).to(self.device)
 
     def __call__(self, pred, target):
         if isinstance(pred, dict):
@@ -31,13 +34,12 @@ class LossCollection:
 
         total_loss = 0.0
         loss_dict = {}
-        for i, (x, losses, weights) in enumerate(
-            zip(pred, self.loss_groups, self.loss_weights, strict=False)
+        for i, (x, (name, loss_fn)) in enumerate(
+            zip(pred, self.loss_functions.items(), strict=False)
         ):
-            for name, loss_fn in losses.items():
-                weight = weights[name]
-                loss = loss_fn(x, target.long())
-                total_loss += weight * loss
-                key = f"{name}_{i}" if len(pred) > 1 else name
-                loss_dict[key] = loss
+            weight = self.loss_weights[name]
+            loss = loss_fn(x, target.long())
+            total_loss += weight * loss
+            key = f"{name}_{i}" if len(pred) > 1 else name
+            loss_dict[key] = loss
         return total_loss, loss_dict

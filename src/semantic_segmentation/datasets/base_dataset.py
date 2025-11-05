@@ -1,5 +1,6 @@
 import albumentations as A
 import cv2
+import numpy as np
 from torch.utils.data import Dataset
 from vidata.file_manager import FileManager
 from vidata.loaders import BaseLoader
@@ -30,7 +31,9 @@ class BaseDataset(Dataset):
         self.num_samples = num_samples
 
     def __getitem__(self, idx):
-        idx = idx % len(self.image_file_manager)
+        if self.num_samples is not None:
+            # If num_samples is set we want to ensure equal sampling for each file
+            idx = np.random.randint(0, len(self.image_file_manager))
 
         image_file = self.image_file_manager[idx]
         label_file = self.label_file_manager[idx]

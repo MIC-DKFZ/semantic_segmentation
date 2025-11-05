@@ -7,15 +7,40 @@ layers:
   Images:
     type: image
     path: ${root_data}/images/train
+    backend: cv2RGB
     file_type: .png
     channels: 3
   Labels:
     type: semseg # | multilabel
     path: ${root_data}/labels/train
+    backend: cv2
     file_type: .png
     classes: 19
     ignore_bg: False
     ignore_index: 255
+
+class_weights:
+  [
+    0.8373,
+    0.918,
+    0.866,
+    1.0345,
+    1.0166,
+    0.9969,
+    0.9754,
+    1.0489,
+    0.8786,
+    1.0023,
+    0.9539,
+    0.9843,
+    1.1116,
+    0.9037,
+    1.0865,
+    1.0955,
+    1.0865,
+    1.1529,
+    1.0507,
+  ]
 
 # Define train/val/test split
 splits:

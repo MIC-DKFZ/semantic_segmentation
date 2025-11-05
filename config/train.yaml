@@ -11,46 +11,38 @@ defaults:
   # Model and Training
   - model: hrnet
   - trainer: default
-  - optimizer: ADAMW
-  - lr_scheduler: CosineAnnealing
+  - optimizer: SGD
+  - lr_scheduler: PolynomialLR
   - loss: CE
   - metric: IoU
 
   # Data and augmentation
-  - dataset: cityscapes
-  - augmentation/train: shape_flip_color
-  - augmentation/val: norm
+  - dataset: ???
+  - augmentation/train: shape_flip_color_spatial
+  - augmentation/val: shape
   - augmentation/test: norm
-  - augmentation/cfg: cityscapes
+  - augmentation/cfg: default
 
     # Experiment override
-  #- optional environment:
-  - optional experiment:
+  - optional experiment: cityscapes/baseline
 
-#augmentation:
-#  cfg:
-#    patch_size: [512,512]
-
-lr: 0.001
+lr: 0.01
 epochs: 2
+momentum: 0.9
+weight_decay: 0.0005
 #batch_size: 16
 batch_size:
-  train: 4
-  val: 4
-  test: 4
-num_workers: 8
+  train: 8
+  val: 8
+  test: 8
+num_workers: 10
 tag: "dev"
-
-# Effective dataset parameters (pulled from data.group)
-num_classes: ${dataset.layers.Labels.classes}
-ignore_bg: ${dataset.layers.Labels.ignore_bg}
-ignore_index: ${dataset.layers.Labels.ignore_index}
 
 # Training extras
 training:
-  sampling: True
+  sampling: False
   random_sampling: 0.3
-  pseudo_validation: True
+  pseudo_validation: False
   num_steps: # optional
     train: 250
     val: 125
@@ -61,6 +53,11 @@ inference:
   h_flip: ${augmentation.cfg.hflip} # TTA: Enables/disables horizontal flipping during.
   v_flip: ${augmentation.cfg.vflip} # TTA: Enables/disables vertical flipping during.
   scales: [0.5, 1.0, 1.5] # TTA: Use different scales for scaling input images.
+
+# Effective dataset parameters (pulled from data.group)
+num_classes: ${dataset.layers.Labels.classes}
+ignore_bg: ${dataset.layers.Labels.ignore_bg}
+ignore_index: ${dataset.layers.Labels.ignore_index}
 
 # These will be updated during run time
 

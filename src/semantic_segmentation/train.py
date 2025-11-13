@@ -30,9 +30,9 @@ def train(cfg):
 
     # --- Initialize the DataModule --- #
     datamodule = BaseDataModule(
-        cfg.dataset,
-        cfg.get("augmentation", {}),
-        cfg.get("training", {}),
+        dataset=cfg.dataset,
+        augmentation=cfg.get("augmentation", {}),
+        training=cfg.get("training", {}),
         batch_size=cfg.batch_size,
         num_workers=cfg.num_workers,
     )
@@ -92,7 +92,7 @@ def train(cfg):
     # --- Initialize Callbacks --- #
     callbacks: list[Callback] = [LearningRateMonitor(logging_interval="step")]
     if cfg.settings.save_best or cfg.settings.save_last:
-        metric_key = cfg.metric.target_metric
+        metric_key = f"{cfg.metric.target_metric}_{cfg.metric.target_interval}"
         callbacks.append(
             ReducedModelCheckpoint(
                 save_top_k=1 if cfg.settings.save_best else 0,
@@ -124,8 +124,7 @@ def train(cfg):
     # --- Start Training --- #
     trainer.fit(
         model,
-        train_dataloaders=datamodule.train_dataloader(),
-        val_dataloaders=datamodule.val_dataloader(),
+        datamodule=datamodule,
         ckpt_path=cfg.get("ckpt_path"),
     )
 

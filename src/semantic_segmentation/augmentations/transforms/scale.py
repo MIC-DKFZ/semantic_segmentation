@@ -2,9 +2,7 @@ import torch
 import torch.nn.functional as F
 
 
-def scale_tensor(
-    x: torch.Tensor, scale_factor, mode: str = "bilinear", align_corners: bool = True
-) -> torch.Tensor:
+def scale_tensor(x: torch.Tensor, scale_factor, align_corners: bool = True) -> torch.Tensor:
     """Resizes an input tensor to the specified size using interpolation.
 
     This function checks if the input tensor already matches the target size. If so, the original tensor is returned
@@ -28,9 +26,21 @@ def scale_tensor(
     if scale_factor == 1:
         return x
 
-    if len(x.shape) == 3:
-        return F.interpolate(
-            x.unsqueeze(0), scale_factor=scale_factor, mode=mode, align_corners=align_corners
-        ).squeeze(0)
+    args = {
+        "scale_factor": scale_factor,
+        "mode": "bilinear" if torch.is_floating_point(x) else "nearest",
+    }
+    if args["mode"] != "nearest":
+        args["align_corners"] = align_corners
+
+    if x.ndim == 2:
+        # (H, W)
+        return F.interpolate(x.unsqueeze(0).unsqueeze(0), **args).squeeze(0).squeeze(0)
+    elif x.ndim == 3:
+        # (C, H, W)
+        return F.interpolate(x.unsqueeze(0), **args).squeeze(0)
+    elif x.ndim == 4:
+        # (B, C, H, W)
+        return F.interpolate(x, **args)
     else:
-        return F.interpolate(x, scale_factor=scale_factor, mode=mode, align_corners=align_corners)
+        raise ValueError(f"Unsupported tensor shape {x.shape}")

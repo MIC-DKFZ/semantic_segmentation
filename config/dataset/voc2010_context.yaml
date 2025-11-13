@@ -1,4 +1,4 @@
-name: VOC2010_Context
+name: PASCAL_VOC2010
 # preprocessing: src/semantic_segmentation/datasets/preprocessing/preprocess_voc2010_context.py
 root_data: /media/l727r/data/Datasets/PASCAL_VOC2010
 

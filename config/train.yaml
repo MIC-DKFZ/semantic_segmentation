@@ -49,6 +49,15 @@ training:
 
 # Inference / TTA
 inference:
+  # General Stuff
+  batch_size: ${batch_size}
+  num_workers: ${num_workers}
+  num_classes: ${num_classes}
+  # Preprocessing
+  target_size: ${augmentation.cfg.target_size}
+  policy: ${augmentation.cfg.policy}
+  transform: ${augmentation.test}
+  # TTA
   tta: True
   h_flip: ${augmentation.cfg.hflip} # TTA: Enables/disables horizontal flipping during.
   v_flip: ${augmentation.cfg.vflip} # TTA: Enables/disables vertical flipping during.

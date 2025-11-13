@@ -1,5 +1,5 @@
 target_metric: IoU
-target_interval: step
+target_interval: epoch
 mode: max
 on_train: False
 IoU:

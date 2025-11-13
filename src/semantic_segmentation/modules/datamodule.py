@@ -8,6 +8,7 @@ from torch.utils.data import DataLoader, Dataset
 from vidata import ConfigManager, LayerConfigManager
 
 from semantic_segmentation.datasets.base_dataset import BaseDataset
+from semantic_segmentation.datasets.eval_dataset import EvalDataset
 from semantic_segmentation.datasets.sampling_dataset import SamplingDataset
 from semantic_segmentation.lightning_utils.logging import RankedLogger
 
@@ -85,13 +86,13 @@ class BaseDataModule(LightningDataModule):
         # return BaseDataset(img_fm, lbl_fm, img_lo, lbl_lo, transforms=augmentation)
         return dataset_cls(img_fm, lbl_fm, img_lo, lbl_lo, *args, transforms=augmentation, **kwargs)
 
-    def setup(self, stage: str | None = None) -> None:
+    def setup(self, stage: str | None = None, force=False) -> None:
         dataset_cm = ConfigManager(self.dataset)
         image_layer = dataset_cm["Images"]
         label_layer = dataset_cm["Labels"]
 
         dataset_cls: Dataset
-        if stage in (None, "train", "fit"):
+        if stage in (None, "train", "fit") and (not hasattr(self, "train_dataset") or force):
             if self.training.get("sampling"):
                 dataset_cls = SamplingDataset
                 args = {
@@ -114,7 +115,9 @@ class BaseDataModule(LightningDataModule):
                 dataset_cls, image_layer, label_layer, "train", **args
             )
 
-        if stage in (None, "fit", "val", "validate"):
+        if stage in (None, "fit", "val", "validate") and (
+            not hasattr(self, "val_dataset") or force
+        ):
             if self.training.get("pseudo_validation"):
                 dataset_cls = SamplingDataset
                 args = {
@@ -136,10 +139,14 @@ class BaseDataModule(LightningDataModule):
                 dataset_cls, image_layer, label_layer, "val", **args
             )
 
-            # self.val_dataset = self._build_dataset(image_layer, label_layer, "val")
-
         if stage in (None, "test"):
-            self.test_dataset = self._build_dataset(BaseDataset, image_layer, label_layer, "test")
+            img_fm = image_layer.file_manager(split="test")
+            lbl_fm = label_layer.file_manager(split="test")
+
+            img_lo = image_layer.data_loader()
+            lbl_lo = label_layer.data_loader()
+            self.test_dataset = EvalDataset(img_fm, lbl_fm, img_lo, lbl_lo)
+            # self.test_dataset = self._build_dataset(BaseDataset, image_layer, label_layer, "test")
 
         if stage in (None, "predict"):
             pass  # TODO
@@ -176,11 +183,18 @@ class BaseDataModule(LightningDataModule):
 
     def test_dataloader(self) -> DataLoader:
         """Test Dataloader."""
+
+        return self.test_dataset
+
+        def no_collate(batch):
+            return batch
+
         return DataLoader(
             self.test_dataset,
             pin_memory=True,
-            batch_size=self.batch_size_test,
+            batch_size=4,  # 1,  # self.batch_size_test,
             num_workers=self.num_workers,
+            collate_fn=no_collate,
             persistent_workers=self.num_workers > 0,
         )
 

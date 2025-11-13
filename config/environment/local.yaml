@@ -3,8 +3,10 @@ root_data: ${dataset.root_data}
 root_weights: /home/l727r/Desktop/Project_Utils/Semantic_Segmentation/pretrained_weights
 output_dir: /home/l727r/Desktop/Project_Utils/Semantic_Segmentation/logs
 
-ROOT_DIR: ${oc.env:PACKAGE_ROOT}
-
 settings:
   save_last: False
+  #save_last: True
   save_best: False
+  #save_best: True
+  test_after_fit: False
+  reduce_after_fit: True

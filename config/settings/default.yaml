@@ -4,4 +4,4 @@ save_best: True
 save_last: True
 reduce_after_fit: True
 compile: False
-test_after_fit: True
+test_after_fit: False

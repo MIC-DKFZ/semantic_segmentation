@@ -12,10 +12,6 @@ class KeypointCrop:
     width: int
     pad_if_needed: bool
 
-    def _get_pad_params(
-        self, image_shape: tuple[int, int], target_shape: tuple[int, int]
-    ) -> dict[str, int] | None: ...
-
     def get_params_dependent_on_data(
         self,
         params: dict[str, Any],
@@ -32,7 +28,7 @@ class KeypointCrop:
 
         """
         if "keypoints" not in data or len(data["keypoints"]) == 0:
-            return super().get_params_dependent_on_data(params, data)  # type: ignore[misc]
+            return super().get_params_dependent_on_data(params, data)  # type: ignore[misc, attr-defined]
         image_shape = params["shape"][:2]
         image_height, image_width = image_shape
         kp_x, kp_y = data["keypoints"][0][:2]
@@ -44,7 +40,7 @@ class KeypointCrop:
             )
 
         # Get padding params first if needed
-        pad_params = self._get_pad_params(image_shape, (self.height, self.width))
+        pad_params = self._get_pad_params(image_shape, (self.height, self.width))  # type: ignore[misc, attr-defined]
 
         # If padding is needed, adjust the image shape for crop calculation
         if pad_params is not None:

@@ -20,7 +20,7 @@ pip install -e ./
 | Model                                             | Download Weights                                                                    | Config File                 |
 | ------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------- |
 | HRNet ([Source][hrnet_seg], [Paper][hrnet_paper]) | [`Source`][hrnet_weights] [`ImageNet`][hrnet_imagenet] [`PaddleClas`][hrnet_paddle] | [`hrnet.yaml`][hrnet_cfg]   |
-| OCR ([Source][hrnet_seg], [Paper][ocr_paper])     | Use HRNet weights above ⇑                                                           | [`hrnet_ocr.yaml`][ocr_cfg] |
+| OCR ([Source][hrnet_seg], [Paper][ocr_paper])     | ⇑ Use HRNet weights above ⇑                                                         | [`hrnet_ocr.yaml`][ocr_cfg] |
 
 # Datasets
 
@@ -52,16 +52,6 @@ pip install -e ./
 | **ADE20K** ([Source][ade], [Paper][ade_ref])                                  | [`Images+Labels`][ade_data]                                                                            | [`ade20k.yaml`][ade_cfg]          | [`preprocess_ade20k.py `][ade_ps]         | 20.210 / 2.000   | 150     | 96-2100 / 130-2100        |
 | **COCO Stuff** ([Source][coco], [Paper][coco_ref])                            | [`Images(train)`][coco_train] [`Images(val)`][coco_val] [`Labels`][coco_labels]                        | [`coco_stuff.yaml`][coco_cfg]     | [`preprocess_cocostuff.py`][coco_ps]      | 118.287 / 5.000  | 182     | 51-640 / 59-640           |
 | **LIP** ([Source][lip], [Paper][lip_ref])                                     | [`Images`][lip_images] (trainVal_Images.zip) [`Labels`][lip_labels] (TrainVal_parsing_annotations.zip) | [`lip.yaml`][lip_cfg]             | [`preprocess_lip.py`][lip_ps]             | 30.462 / 10.000  | 19      | 36-640 / 21-640           |
-
-# Data Augmentation
-
-How To get data into the same shape?
-
-| Strategy          | Train (random, no full coverage)               | Val/Test (full coverage, deterministic)                                                                                  | Pseudo Val (not deterministic, no full coverage) |
-| ----------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
-| resize            | `Resize` -> Model -> Loss                      | `Resize` -> Model -> `Undo Resize` -> Metric                                                                             | `Resize` -> Model -> Metric                      |
-| crop_pad          | `PadRandomCrop` -> Model -> Loss               | **A)** `PadOnly` -> Model -> `Undo Pad `-> Metric <br> **B)** `Sample Patches` -> Model ->` Aggregate Patches` -> Metric | `PadRandomCrop` -> Model -> Metric               |
-| resize_short_crop | `ResizeShort` -> `RandomCrop` -> Model -> Loss | `ResizeShort` -> `Sample Patches` -> Model -> `Aggregate Patches` -> Metric                                              | `ResizeShort` -> `RandomCrop` -> Model -> Metric |
 
 # Acknowledgements
 

@@ -1,25 +1,33 @@
 import json
 from pathlib import Path
-from typing import Any, Union
+from typing import Any, TypeAlias, Union
 
 import hydra
 import pandas as pd
 import torch
 from hydra.core.hydra_config import HydraConfig
 from lightning import LightningModule
+from numpy.typing import ArrayLike
 from omegaconf import DictConfig
+from torch import Tensor
+from torch.utils.data import DataLoader
 from torchmetrics import MetricCollection
 
-from semantic_segmentation.augmentations.tta_module import TTAModule
+from semantic_segmentation.augmentations.inference_engine import InferenceEngine
 from semantic_segmentation.criterion.loss_collection import LossCollection
+from semantic_segmentation.datasets.patch_dataset import Patch_Dataset
 from semantic_segmentation.lightning_utils.logging import RankedLogger
 from semantic_segmentation.metrics.metric_logger import MetricLogger
 from semantic_segmentation.metrics.utils import MetricModule, get_metric_tracker
+from semantic_segmentation.utils.patchly_utils import get_aggregator, get_sampler
 
 log = RankedLogger(__name__, rank_zero_only=True)
 
+BATCH: TypeAlias = tuple[Tensor, Tensor, dict[str, Any]]
+TEST_BATCH: TypeAlias = tuple[ArrayLike, ArrayLike, dict[str, Any]]
 
-def first_from_dict(dictionary: dict | Any) -> Any:
+
+def first_from_dict(dictionary: dict[str, torch.Tensor] | torch.Tensor) -> torch.Tensor:
     """Return first Item from Dict.
 
     Args:
@@ -139,9 +147,7 @@ class TargetModule(LightningModule):
         scales: list[float] | None = None,
         h_flip: bool | None = None,
         v_flip: bool | None = None,
-        *args,
-        **kwargs,
-    ) -> Union[dict[str, torch.Tensor], list[dict[str, torch.Tensor]]]:
+    ) -> dict[str, torch.Tensor]:
         """Applies Test-Time Augmentation (TTA) to the input tensor and returns aggregated
         predictions.
 
@@ -160,7 +166,6 @@ class TargetModule(LightningModule):
             Dict[str, torch.Tensor]: Augmented output tensor under the key "out".
         """
         # --- 0. Configuration --- #
-        # flip_dims = [tuple()]
         flip_dims: list[tuple[int, ...]] = [()]
         if h_flip:
             flip_dims.append((3,))
@@ -170,34 +175,72 @@ class TargetModule(LightningModule):
             flip_dims.append((2, 3))
         scales = scales if scales is not None else [1]
 
-        tta_module = TTAModule()
-
         # --- 1. Scale Forward --- #
         pred = None
         for scale in scales:
-            scale_fwd, scale_bwd = tta_module.get_scale_config(x, scale)
-            x_scale = scale_fwd(x)
+            _scale_fw, _scale_bw = self.inf_enging.scale_params(x.shape, scale)
+            x_scale = self.inf_enging.scale_fw(x, _scale_fw)
             # --- 8. Flip Forward --- #
             pred_scale = None
             for flip_dim in flip_dims:
-                flip_fwd, flip_bwd = tta_module.get_flip_config(flip_dim)
-                x_flip = flip_fwd(x_scale)
-
+                _flip_fw, _flip_bw = self.inf_enging.flip_params(flip_dim)
+                x_flip = self.inf_enging.flip_fw(x_scale, _flip_fw)
                 # --- 9. Model Inference --- #
                 pred_flip = first_from_dict(self(x_flip))
-
                 # --- 8. Flip Backward --- #
-                pred_flip = flip_bwd(pred_flip)
-                pred_scale = tta_module.aggregate_prediction(pred_scale, pred_flip)
-            pred_scale = tta_module.reduce_prediction(pred_scale, len(flip_dims))
-
+                pred_flip = self.inf_enging.flip_bw(pred_flip, _flip_bw)
+                pred_scale = self.inf_enging.aggregate_prediction(pred_scale, pred_flip)
+            pred_scale = self.inf_enging.reduce_prediction(pred_scale, len(flip_dims))
             # --- 3. Scale Backward --- #
-            pred_scale = scale_bwd(pred_scale)
-            pred = tta_module.aggregate_prediction(pred, pred_scale)
-        pred = tta_module.reduce_prediction(pred, len(scales))
+            pred_scale = self.inf_enging.scale_bw(pred_scale, _scale_bw)
+            pred = self.inf_enging.aggregate_prediction(pred, pred_scale)
+        pred = self.inf_enging.reduce_prediction(pred, len(scales))
 
         # ---  Return --- #
         return {"out": pred}
+
+    def forward_patch(self, image, target_size) -> dict[str, torch.Tensor]:
+        sampler = get_sampler(
+            image=image, patch_size=target_size, chunk_size=None, overlap=0.5, spatial_first=True
+        )
+
+        aggregator = get_aggregator(
+            sampler=sampler,
+            arr=torch.zeros(
+                [self.inference_cfg.num_classes, *image.shape[0:2]], device=self.device
+            ),
+            device=str(self.device),
+            softmax_dim=None,
+            has_batch_dim=True,
+        )
+
+        patch_ds = Patch_Dataset(sampler, self.test_transform)
+        patch_lo = DataLoader(
+            patch_ds,
+            batch_size=self.test_batch_size,
+            num_workers=10,
+            shuffle=False,
+            pin_memory=True,
+            persistent_workers=True,
+        )
+
+        for patch, bbox in patch_lo:
+            patch = patch.float().to(self.device)
+
+            if self.inference_cfg.get("tta", False):
+                pred_patch = self.forward_tta(
+                    patch,
+                    scales=self.inference_cfg.get("scales", [1]),
+                    h_flip=self.inference_cfg.get("h_flip", False),
+                    v_flip=self.inference_cfg.get("v_flip", False),
+                )
+            else:
+                pred_patch = self(patch)
+
+            pred_patch = first_from_dict(pred_patch)
+
+            aggregator.append(pred_patch, bbox)
+        return {"out": aggregator.get_output(inplace=True).unsqueeze(0)}
 
     def log_epoch(self, name: str, value: torch.Tensor, **kwargs: Any) -> None:
         """Log a single scalar metric by the current epoch instead of step"""
@@ -212,10 +255,17 @@ class TargetModule(LightningModule):
 
     # --- On Epoch Start Configuration --- #
     def on_test_epoch_start(self) -> None:
+        self.inf_enging = InferenceEngine()
+
         self.test_metric_log: list[dict[str, torch.Tensor]] = []
+        self.test_transform = hydra.utils.instantiate(self.inference_cfg.transform)
+        batch_size = self.inference_cfg.batch_size
+        if isinstance(batch_size, DictConfig | dict):
+            batch_size = batch_size["test"] if "test" in batch_size else first_from_dict(batch_size)
+        self.test_batch_size = batch_size
 
     # --- Step Configuration --- #
-    def _base_step_loss(self, pred, target, stage):
+    def _base_step_loss(self, pred, target, stage, batch_size=None):
         # Compute and Log Loss
         loss, loss_dict = self.criterion(pred, target)
         if not self.trainer.sanity_checking:
@@ -225,6 +275,7 @@ class TargetModule(LightningModule):
                 on_step=False,
                 on_epoch=True,
                 sync_dist=self.trainer.num_devices > 1,
+                batch_size=batch_size,
             )
             for key, value in loss_dict.items():
                 self.log(
@@ -233,19 +284,22 @@ class TargetModule(LightningModule):
                     on_step=False,
                     on_epoch=True,
                     sync_dist=self.trainer.num_devices > 1,
+                    batch_size=batch_size,
                 )
         return loss, loss_dict
 
-    def _base_step_metric(self, pred, target, metric):
+    def _base_step_metric(self, pred, target, metric, batch_size=None):
         if metric is None:
             return None
         else:
             pred = first_from_dict(pred)
             result = metric(pred, target)
-            self.metric_logger.log_metric(result, postfix="_step", on_step=False, on_epoch=True)
+            self.metric_logger.log_metric(
+                result, postfix="_step", on_step=False, on_epoch=True, batch_size=batch_size
+            )
             return result
 
-    def training_step(self, batch: Any, batch_idx: int) -> torch.Tensor:
+    def training_step(self, batch: BATCH, batch_idx: int) -> torch.Tensor:
         """Run a training step."""
         x, target, meta = batch
         pred = self(x)
@@ -253,40 +307,57 @@ class TargetModule(LightningModule):
         _ = self._base_step_metric(pred, target, self.metric_train)
         return loss
 
-    def validation_step(self, batch: Any, batch_idx: int) -> torch.Tensor:
+    def validation_step(self, batch: BATCH, batch_idx: int) -> torch.Tensor:
         """Run a validation step."""
         x, target, meta = batch
+
         pred = self(x)
         loss, _ = self._base_step_loss(pred, target, "val")
         _ = self._base_step_metric(pred, target, self.metric_val)
         return loss
 
-    def test_step(self, batch: Any, batch_idx: int) -> torch.Tensor:
+    @torch.inference_mode()
+    def test_step(self, batch: TEST_BATCH, batch_idx: int) -> torch.Tensor:
         """Run a test step."""
         x, target, meta = batch
+        target_size = self.inference_cfg.get("target_size", None)
+        policy = self.inference_cfg.get("policy", None)
 
-        if self.inference_cfg.get("tta", False):
-            pred = self.forward_tta(
-                x,
-                scales=self.inference_cfg.get("scales", [1]),
-                h_flip=self.inference_cfg.get("h_flip", False),
-                v_flip=self.inference_cfg.get("v_flip", False),
-            )
+        resize_fw, resize_bw = self.inf_enging.resize_params(x.shape, target_size, policy)
+        pad_crop_fw, pad_crop_bw = self.inf_enging.pad_crop_params(x.shape, target_size, policy)
+
+        # Preprocessing Forward
+        x = self.inf_enging.resize_fw(x, resize_fw)
+        x = self.inf_enging.pad_crop_fw(x, pad_crop_fw)
+        if x.shape[0] == target_size[0] and x.shape[1] == target_size[1]:
+            x = self.test_transform(image=x)["image"].to(self.device)
+            if self.inference_cfg.get("tta", False):
+                pred = self.forward_tta(
+                    x.unsqueeze(0),
+                    scales=self.inference_cfg.get("scales", [1]),
+                    h_flip=self.inference_cfg.get("h_flip", False),
+                    v_flip=self.inference_cfg.get("v_flip", False),
+                )
+            else:
+                pred = self.forward(x.unsqueeze(0))
         else:
-            pred = self(x)
+            pred = self.forward_patch(x, target_size)
+        pred_t: Tensor = first_from_dict(pred)
 
-        loss, _ = self._base_step_loss(pred, target, "test")
+        # Preprocessing Backward
+        pred_t = self.inf_enging.resize_bw(pred_t, resize_bw)
+        pred_t = self.inf_enging.pad_crop_bw(pred_t, pad_crop_bw)
 
-        pred = first_from_dict(pred)
+        target = torch.from_numpy(target)
+        target = target.to(device=pred_t.device).unsqueeze(0)
+        loss, _ = self._base_step_loss(pred_t, target, "test", batch_size=1)
+        metric = self._base_step_metric(pred_t, target, self.metric_test, batch_size=1)
 
-        p: torch.Tensor
-        t: torch.Tensor
-        for p, t, file_name in zip(pred, target, meta["file_name"], strict=False):
-            metric = self._base_step_metric(p.unsqueeze(0), t.unsqueeze(0), self.metric_test)
-            res = {"file_name": file_name}
-            for k, v in metric.items():
-                res[k.replace("metric_test/", "")] = v.detach().cpu().item()  # TODO lists
-            self.test_metric_log.append(res)
+        res = {"file_name": meta["file_name"]}
+        for k, v in metric.items():
+            res[k.replace("metric_test/", "")] = v.detach().cpu().item()
+        self.test_metric_log.append(res)
+
         return loss
 
     # --- On Epoch End Configuration --- #

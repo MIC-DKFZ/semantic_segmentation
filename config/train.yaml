@@ -50,6 +50,13 @@ training:
 # Inference / TTA
 inference:
   # General Stuff
+  use_best: True
+  mode:
+    "batch_parallel" # "batch_parallel" = DataLoader loads many images in parallel;
+    # "patch_parallel" = load one image at a time but process its patches in parallel
+  use_patch_inference: True
+  use_tta: True
+  # some hyperparameters
   batch_size: ${batch_size}
   num_workers: ${num_workers}
   num_classes: ${num_classes}
@@ -58,7 +65,6 @@ inference:
   policy: ${augmentation.cfg.policy}
   transform: ${augmentation.test}
   # TTA
-  tta: True
   h_flip: ${augmentation.cfg.hflip} # TTA: Enables/disables horizontal flipping during.
   v_flip: ${augmentation.cfg.vflip} # TTA: Enables/disables vertical flipping during.
   scales: [0.5, 1.0, 1.5] # TTA: Use different scales for scaling input images.

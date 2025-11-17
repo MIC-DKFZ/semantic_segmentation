@@ -1,4 +1,32 @@
 import torch
+import torch.nn.functional as F
+
+
+def pad_tensor(
+    x: torch.Tensor, pad_t: int, pad_b: int, pad_l: int, pad_r: int, mode: str, value: int
+) -> torch.Tensor:
+    """Pads a tensor to the specified size.
+
+    Args:
+        x (torch.Tensor): The input tensor to be padded.
+        pad_size (Tuple[int, int]): The target size for padding as a tuple (height, width).
+        mode (str): The padding mode to use. Default is "constant".
+        value (int): The value to use for padding if mode is "constant". Default is 0.
+
+    Returns:
+        torch.Tensor: The padded tensor.
+
+    Note:
+        If the target pad size is smaller than or equal to the current size of the tensor,
+        the original tensor is returned.
+    """
+    # if pad_size[0] <= x.shape[-2] and pad_size[1] <= x.shape[-1]:
+    #     return x
+    # pad_l = max((pad_size[0] - x.shape[-2]) // 2, 0)
+    # pad_r = max(pad_size[0] - x.shape[-2] - pad_l, 0)
+    # pad_t = max((pad_size[1] - x.shape[-1]) // 2, 0)
+    # pad_b = max(pad_size[1] - x.shape[-1] - pad_t, 0)
+    return F.pad(x, pad=(pad_l, pad_r, pad_t, pad_b), mode=mode, value=value)
 
 
 def crop_tensor(x: torch.Tensor, x_min: int, y_min: int, x_max: int, y_max: int) -> torch.Tensor:

@@ -15,12 +15,19 @@ from semantic_segmentation.lightning_utils.logging import RankedLogger
 log = RankedLogger(__name__, rank_zero_only=True)
 
 
+def zip_collate_fn(batch):
+    """Collates a batch of data by zipping elements across the batch."""
+    return tuple(zip(*batch, strict=False))
+
+
 class BaseDataModule(LightningDataModule):
+
     def __init__(
         self,
         dataset: DictConfig,
         augmentation: DictConfig,
         training: DictConfig,
+        inference: DictConfig,
         batch_size: Union[int, DictConfig],
         num_workers: int,
     ) -> None:
@@ -34,28 +41,55 @@ class BaseDataModule(LightningDataModule):
         """
         super().__init__()
         self.save_hyperparameters(logger=False)
+
         self.dataset = dataset
         self.augmentation = augmentation
         self.training = training
-
-        self.batch_size_train = self._get_batch_size(batch_size, "train", batch_size)
-        self.batch_size_val = self._get_batch_size(batch_size, "val", self.batch_size_train)
-        self.batch_size_test = self._get_batch_size(batch_size, "test", self.batch_size_train)
-
+        self.batch_size = batch_size
         self.num_workers = num_workers
 
-    def _get_batch_size(self, cfg: Union[int, DictConfig], key: str, fallback: int) -> int:
-        """Retrieve split-specific batch size if available.
+        self.batch_parallel: bool = inference.mode == "batch_parallel"
+        self.num_devices: int = 1
+        self.accumulate_grad_batches: int = 1
 
-        Args:
-            cfg: Either a global int or DictConfig with 'train', 'val', etc.
-            key: Split name (e.g., "train", "val").
-            fallback: Fallback batch size if `key` is missing.
+    def set_num_devices(self, num_devices: int) -> None:
+        self.num_devices = num_devices
 
-        Returns:
-            Batch size for the given split.
-        """
-        return cfg.get(key, fallback) if isinstance(cfg, DictConfig) else cfg
+    def set_accumulate_grad_batches(self, accumulate_grad_batches: int) -> None:
+        self.accumulate_grad_batches = accumulate_grad_batches
+
+    def effective_batch_size(self, stage):
+        if isinstance(self.batch_size, DictConfig):
+            if stage in self.batch_size:
+                bs = self.batch_size[stage]
+            else:
+                bs = list(self.batch_size.values())[0]
+        else:
+            bs = self.batch_size
+        if not isinstance(bs, int) or bs <= 0:
+            raise ValueError(f"Invalid batch size {bs!r} for stage='{stage}'")
+        return bs
+
+    def per_device_batch_size(self, stage):
+        bs = self.effective_batch_size(stage)
+        if bs % self.num_devices != 0:
+            raise ValueError(
+                f"Global batch size {bs} ({stage}) is not divisible by num_devices={self.num_devices}"
+            )
+
+        return bs // self.num_devices
+
+    def dataloader_batch_size(self, stage):
+        bs_device = self.per_device_batch_size(stage)
+        if stage == "train":
+            if bs_device % self.accumulate_grad_batches != 0:
+                raise ValueError(
+                    f"Per-device batch size {bs_device} is not divisible by "
+                    f"accumulate_grad_batches={self.accumulate_grad_batches}"
+                )
+            return bs_device // self.accumulate_grad_batches
+        else:
+            return bs_device
 
     def _build_dataset(
         self,
@@ -83,7 +117,6 @@ class BaseDataModule(LightningDataModule):
 
         img_lo = image_layer.data_loader()
         lbl_lo = label_layer.data_loader()
-        # return BaseDataset(img_fm, lbl_fm, img_lo, lbl_lo, transforms=augmentation)
         return dataset_cls(img_fm, lbl_fm, img_lo, lbl_lo, *args, transforms=augmentation, **kwargs)
 
     def setup(self, stage: str | None = None, force=False) -> None:
@@ -108,7 +141,9 @@ class BaseDataModule(LightningDataModule):
 
             num_steps = self.training.get("num_steps").get("train")
             args["num_samples"] = (
-                num_steps * self.batch_size_train if num_steps is not None else num_steps
+                num_steps * self.dataloader_batch_size("train")
+                if num_steps is not None
+                else num_steps
             )
 
             self.train_dataset = self._build_dataset(
@@ -132,7 +167,9 @@ class BaseDataModule(LightningDataModule):
 
             num_steps = self.training.get("num_steps").get("val")
             args["num_samples"] = (
-                num_steps * self.batch_size_val if num_steps is not None else num_steps
+                num_steps * self.dataloader_batch_size("val")
+                if num_steps is not None
+                else num_steps
             )
 
             self.val_dataset = self._build_dataset(
@@ -145,19 +182,14 @@ class BaseDataModule(LightningDataModule):
 
             img_lo = image_layer.data_loader()
             lbl_lo = label_layer.data_loader()
-            self.test_dataset = EvalDataset(img_fm, lbl_fm, img_lo, lbl_lo)
-            # self.test_dataset = self._build_dataset(BaseDataset, image_layer, label_layer, "test")
+
+            aug_cfg = self.augmentation.get("test", None) if self.batch_parallel else None
+            transforms = hydra.utils.instantiate(aug_cfg) if aug_cfg is not None else None
+
+            self.test_dataset = EvalDataset(img_fm, lbl_fm, img_lo, lbl_lo, transforms)
 
         if stage in (None, "predict"):
             pass  # TODO
-            # aug_cfg = self.augmentation.get("test", None)
-            # augmentation = hydra.utils.instantiate(aug_cfg)
-            # self.predict_dataset = hydra.utils.instantiate(
-            #     self.dataset, augmentation=augmentation, split="predict"
-            # )
-            # log.info(
-            #     f"Prediction Dataset - Size: {len(self.predict_dataset)} - Batch Size: {self.batch_size_test} - Steps: {int(np.ceil(len(self.predict_dataset) / self.batch_size_test))}"
-            # )
 
     def train_dataloader(self) -> DataLoader:
         """Train Dataloader."""
@@ -166,7 +198,7 @@ class BaseDataModule(LightningDataModule):
             shuffle=True,
             drop_last=True,
             pin_memory=True,
-            batch_size=self.batch_size_train,
+            batch_size=self.dataloader_batch_size("train"),
             num_workers=self.num_workers,
             persistent_workers=self.num_workers > 0,
         )
@@ -176,27 +208,24 @@ class BaseDataModule(LightningDataModule):
         return DataLoader(
             self.val_dataset,
             pin_memory=True,
-            batch_size=self.batch_size_val,
+            batch_size=self.dataloader_batch_size("val"),
             num_workers=self.num_workers,
             persistent_workers=self.num_workers > 0,
         )
 
-    def test_dataloader(self) -> DataLoader:
+    def test_dataloader(self) -> DataLoader | Dataset:
         """Test Dataloader."""
-
-        return self.test_dataset
-
-        def no_collate(batch):
-            return batch
-
-        return DataLoader(
-            self.test_dataset,
-            pin_memory=True,
-            batch_size=4,  # 1,  # self.batch_size_test,
-            num_workers=self.num_workers,
-            collate_fn=no_collate,
-            persistent_workers=self.num_workers > 0,
-        )
+        if self.batch_parallel:
+            return DataLoader(
+                self.test_dataset,
+                pin_memory=True,
+                batch_size=self.dataloader_batch_size("test"),
+                num_workers=self.num_workers,
+                collate_fn=zip_collate_fn,
+                persistent_workers=self.num_workers > 0,
+            )
+        else:
+            return self.test_dataset
 
     def predict_dataloader(self) -> DataLoader:
         """Test Dataloader."""

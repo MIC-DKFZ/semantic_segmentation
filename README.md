@@ -12,6 +12,38 @@ pip install -e ./
 
 **Note**: PyTorch may require a manual installation depending on your OS/GPU. Follow the instructions [here](https://pytorch.org/get-started/locally/#start-locally).
 
+# TODOS
+
+- inference w/o pretrained weights
+- organize output:
+  - what is needed for testing/inference?
+  - what's is validation?
+  - what is logging?
+
+# Results
+
+| Model | Dataset        | Ref (w/o tta) | Ref (w/ tta) |
+| ----- | -------------- | ------------- | ------------ |
+| HRNet | Cityscapes     | 81.6          |              |
+| OCR   | Cityscapes     | 81.6          | 82.3         |
+| HRNet | PASCAL-Context |               | 54.1         |
+| OCR   | PASCAL-Context |               | 56.2         |
+| HRNet | ADE20K         | 43.1          | 44.2         |
+| OCR   | ADE20K         | 44.5          | 45.5         |
+| HRNet | COCO Stuff     | 36.2          | 37.9         |
+| OCR   | COCO Stuff     | 39.7          | 40.6         |
+| HRNet | LIP            |               | 55.83 (flip) |
+| OCR   | LIP            |               | 56.48 (flip) |
+
+| Model | Dataset             | best (w/o tta)       | best (w/ tta)         | last (w/o tta)        | last (w/ tta)        |
+| ----- | ------------------- | -------------------- | --------------------- | --------------------- | -------------------- |
+| HRNet | Cityscapes          | 80.30 / 81.05 /      | 80.83 / 81.72 /       | 80.04 / 80.95 /       | 80.79 / 81.77 /      |
+| HRNet | Cityscapes (npatch) | 80.60 / 81.65 /80.88 | 81.25 / 82.26 /       | 80.34 / 81.51 / 81.2  | 81.19/ 82.28 /       |
+| HRNet | PASCAL-Context      | 54.75 /54.36 /54.31  | 54.75 / 54.36 / 54.31 | 54.66 / 54.78 / 54.96 | 54.66 / 54.78/ 54.96 |
+| HRNet | ADE20K              | / /                  | / /                   | / /                   | / /                  |
+| HRNet | COCO Stuff          | / /                  | / /                   | / /                   | / /                  |
+| HRNet | LIP                 | / /                  | / /                   | / /                   | / /                  |
+
 # Models
 
 1. Download the weights a place them in the `pretrained_weights folder`
@@ -50,7 +82,7 @@ pip install -e ./
 | **Cityscapes** ([Source][cs], [Paper][cs_ref])                                | [`Images`][cs_images] [`Labels`][cs_labels]                                                            | [`cityscapes.yaml`][cs_cfg]       | [`preprocess_cityscapes.py`][cs_ps]       | 2.975 / 500      | 19      | 1024 / 2048               |
 | **PASCAL-Context** ([Source1][voc], [Source2][voc_context], [Paper][voc_ref]) | [`Images`][voc_images] [`Labels`][voc_labels]                                                          | [`voc2010_context.yaml`][voc_cfg] | [`preprocess_voc2010_context.py`][voc_ps] | 4.998 / 5.105    | 59      | 71-500 / 142-500          |
 | **ADE20K** ([Source][ade], [Paper][ade_ref])                                  | [`Images+Labels`][ade_data]                                                                            | [`ade20k.yaml`][ade_cfg]          | [`preprocess_ade20k.py `][ade_ps]         | 20.210 / 2.000   | 150     | 96-2100 / 130-2100        |
-| **COCO Stuff** ([Source][coco], [Paper][coco_ref])                            | [`Images(train)`][coco_train] [`Images(val)`][coco_val] [`Labels`][coco_labels]                        | [`coco_stuff.yaml`][coco_cfg]     | [`preprocess_cocostuff.py`][coco_ps]      | 118.287 / 5.000  | 182     | 51-640 / 59-640           |
+| **COCO Stuff** ([Source][coco], [Paper][coco_ref])                            | [`Images(train)`][coco_train] [`Images(val)`][coco_val] [`Labels`][coco_labels]                        | [`coco_stuff.yaml`][coco_cfg]     | [`preprocess_cocostuff.py`][coco_ps]      | 118.287 / 5.000  | 172     | 51-640 / 59-640           |
 | **LIP** ([Source][lip], [Paper][lip_ref])                                     | [`Images`][lip_images] (trainVal_Images.zip) [`Labels`][lip_labels] (TrainVal_parsing_annotations.zip) | [`lip.yaml`][lip_cfg]             | [`preprocess_lip.py`][lip_ps]             | 30.462 / 10.000  | 19      | 36-640 / 21-640           |
 
 # Acknowledgements

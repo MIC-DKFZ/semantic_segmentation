@@ -1,3 +1,4 @@
+import albumentations as A
 import cv2
 from torch.utils.data import Dataset
 from vidata.file_manager import FileManager
@@ -13,6 +14,7 @@ class EvalDataset(Dataset):
         label_file_manager: FileManager,
         image_loader: BaseLoader,
         label_loader: BaseLoader,
+        transforms: A.BasicTransform | None = None,
     ):
         self.image_file_manager = image_file_manager
         self.label_file_manager = label_file_manager
@@ -23,6 +25,7 @@ class EvalDataset(Dataset):
 
         self.image_loader = image_loader
         self.label_loader = label_loader
+        self.transforms = transforms
 
     def __getitem__(self, idx):
         image_file = self.image_file_manager[idx]
@@ -34,6 +37,11 @@ class EvalDataset(Dataset):
 
         image, _ = self.image_loader(image_file)
         label, _ = self.label_loader(label_file)
+
+        if self.transforms is not None:
+            transformed = self.transforms(image=image, mask=label)
+            image = transformed["image"]
+            label = transformed["mask"]
 
         return image, label, meta
 

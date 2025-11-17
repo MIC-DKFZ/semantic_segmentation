@@ -4,6 +4,7 @@ import hydra
 from napari_data_inspection.dataset_inspection import run_dataset_inspection
 
 from semantic_segmentation.modules.datamodule import BaseDataModule
+from semantic_segmentation.modules.utils import build_datamodule
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
@@ -23,14 +24,7 @@ if __name__ == "__main__":
         overrides=overrides,
         return_hydra_config=True,
     )
-
-    datamodule = BaseDataModule(
-        cfg.dataset,
-        cfg.get("augmentation", {}) if not no_aug else {},
-        cfg.get("training", {}),
-        batch_size=cfg.batch_size,
-        num_workers=cfg.num_workers,
-    )
+    datamodule: BaseDataModule = build_datamodule(cfg)
     datamodule.setup(split)
 
     if split == "train":

@@ -1,8 +1,9 @@
 import json
 from pathlib import Path
-from typing import Any, TypeAlias, Union
+from typing import Any, TypeAlias, Union, cast
 
 import hydra
+import numpy as np
 import pandas as pd
 import torch
 from hydra.core.hydra_config import HydraConfig
@@ -24,7 +25,8 @@ from semantic_segmentation.utils.patchly_utils import get_aggregator, get_sample
 log = RankedLogger(__name__, rank_zero_only=True)
 
 BATCH: TypeAlias = tuple[Tensor, Tensor, dict[str, Any]]
-TEST_BATCH: TypeAlias = tuple[ArrayLike, ArrayLike, dict[str, Any]]
+BATCH_PARALLEL: TypeAlias = tuple[list[Tensor], list[Tensor], list[dict[str, Any]]]
+PATCH_PARALLEL: TypeAlias = tuple[ArrayLike, ArrayLike, dict[str, Any]]
 
 
 def first_from_dict(dictionary: dict[str, torch.Tensor] | torch.Tensor) -> torch.Tensor:
@@ -45,12 +47,12 @@ def first_from_dict(dictionary: dict[str, torch.Tensor] | torch.Tensor) -> torch
 class TargetModule(LightningModule):
     def __init__(
         self,
-        model_cfg: DictConfig,
-        optimizer_cfg: DictConfig,
-        scheduler_cfg: DictConfig | None,
-        loss_cfg: DictConfig,
-        metric_cfg: DictConfig,
-        inference_cfg: DictConfig | None,
+        model: DictConfig,
+        optimizer: DictConfig,
+        lr_scheduler: DictConfig | None,
+        loss: DictConfig,
+        metric: DictConfig,
+        inference: DictConfig,
     ):
         """Initialize the LightningModule
 
@@ -62,32 +64,27 @@ class TargetModule(LightningModule):
             metric_cfg: Hydra config for the evaluation metrics.
         """
         super().__init__()
-
         self.save_hyperparameters(logger=False)
 
-        self.model = self.build_model(model_cfg)
+        self.model = self.build_model(model)
+        self.optimizer_cfg = optimizer
+        self.scheduler_cfg = lr_scheduler
+        self.loss_cfg = loss
+        self.metric_cfg = metric
+        self.inference_cfg = inference
 
-        self.loss_cfg = loss_cfg
-
-        self.metric_cfg = metric_cfg
+        # Setup Metric behaviour
         self.metric_mode = self.metric_cfg.get("mode", "max")
         self.metric_on_train = self.metric_cfg.get("on_train", False)
-
         _metric_target_interval = self.metric_cfg.get("target_interval", "step")
         _target_metric_name = self.metric_cfg.get("target_metric")
         self.metric_logger = MetricLogger(self, _target_metric_name, _metric_target_interval)
-
-        self.optimizer_cfg = optimizer_cfg
-        self.scheduler_cfg = scheduler_cfg
-
-        self.inference_cfg = inference_cfg if inference_cfg is not None else {}
 
     def build_model(self, cfg: DictConfig) -> torch.nn.Module:
         """Instantiates the model from config."""
         if "_target_" in cfg:
             return hydra.utils.instantiate(cfg)
         else:
-
             return hydra.utils.instantiate(cfg.model)
 
     def build_criterion(self, cfg: DictConfig) -> LossCollection:
@@ -165,6 +162,7 @@ class TargetModule(LightningModule):
         Returns:
             Dict[str, torch.Tensor]: Augmented output tensor under the key "out".
         """
+
         # --- 0. Configuration --- #
         flip_dims: list[tuple[int, ...]] = [()]
         if h_flip:
@@ -178,69 +176,225 @@ class TargetModule(LightningModule):
         # --- 1. Scale Forward --- #
         pred = None
         for scale in scales:
-            _scale_fw, _scale_bw = self.inf_enging.scale_params(x.shape, scale)
-            x_scale = self.inf_enging.scale_fw(x, _scale_fw)
+            # x_scale = x.to(self.device, non_blocking=True)
+            _scale_fw, _scale_bw = self.inf_engine.scale_params(x.shape, scale)
+            x_scale = self.inf_engine.scale_fw(x, _scale_fw)
             # --- 8. Flip Forward --- #
             pred_scale = None
             for flip_dim in flip_dims:
-                _flip_fw, _flip_bw = self.inf_enging.flip_params(flip_dim)
-                x_flip = self.inf_enging.flip_fw(x_scale, _flip_fw)
+                _flip_fw, _flip_bw = self.inf_engine.flip_params(flip_dim)
+                x_flip = self.inf_engine.flip_fw(x_scale, _flip_fw)
                 # --- 9. Model Inference --- #
                 pred_flip = first_from_dict(self(x_flip))
                 # --- 8. Flip Backward --- #
-                pred_flip = self.inf_enging.flip_bw(pred_flip, _flip_bw)
-                pred_scale = self.inf_enging.aggregate_prediction(pred_scale, pred_flip)
-            pred_scale = self.inf_enging.reduce_prediction(pred_scale, len(flip_dims))
+                pred_flip = self.inf_engine.flip_bw(pred_flip, _flip_bw)
+                pred_scale = self.inf_engine.aggregate_prediction(pred_scale, pred_flip)
+            pred_scale = self.inf_engine.reduce_prediction(pred_scale, len(flip_dims))
             # --- 3. Scale Backward --- #
-            pred_scale = self.inf_enging.scale_bw(pred_scale, _scale_bw)
-            pred = self.inf_enging.aggregate_prediction(pred, pred_scale)
-        pred = self.inf_enging.reduce_prediction(pred, len(scales))
+            pred_scale = self.inf_engine.scale_bw(pred_scale, _scale_bw)
+            pred = self.inf_engine.aggregate_prediction(pred, pred_scale)
+        pred = self.inf_engine.reduce_prediction(pred, len(scales))
+        #
+        # viewer = napari.Viewer()
+        # viewer.add_image(x_flip.detach().cpu(), name="x_flip")
+        # viewer.add_image(x_scale.detach().cpu(), name="x_scale")
+        # viewer.add_image(x.detach().cpu(), name="x")
+        #
+        # viewer.add_image(pred_flip.detach().cpu(), name="pred_flip")
+        # viewer.add_image(pred_scale.detach().cpu(), name="pred_scale")
+        # viewer.add_image(pred.detach().cpu(), name="pred")
+        # napari.run()
 
         # ---  Return --- #
         return {"out": pred}
 
-    def forward_patch(self, image, target_size) -> dict[str, torch.Tensor]:
-        sampler = get_sampler(
-            image=image, patch_size=target_size, chunk_size=None, overlap=0.5, spatial_first=True
+    def forward_batch_parallel(self, x_l: list[Tensor]) -> list[Tensor]:
+        target_size = self.inference_cfg.get("target_size", None)
+        policy = self.inference_cfg.get("policy", None)
+
+        # 1. Forward: Resize
+        params = (
+            self.inf_engine.resize_params(xi.shape, target_size, policy, is_torch=True)
+            for xi in x_l
         )
+        resize_fw, resize_bw = zip(*params, strict=False)
+        x_l = [
+            self.inf_engine.resize_fw(xi, params)
+            for xi, params in zip(x_l, resize_fw, strict=False)
+        ]
 
-        aggregator = get_aggregator(
-            sampler=sampler,
-            arr=torch.zeros(
-                [self.inference_cfg.num_classes, *image.shape[0:2]], device=self.device
-            ),
-            device=str(self.device),
-            softmax_dim=None,
-            has_batch_dim=True,
+        # 2. Forward: Pad_Crop
+        params = (
+            self.inf_engine.pad_crop_params(xi.shape, target_size, policy, is_torch=True)
+            for xi in x_l
         )
+        pad_crop_fw, pad_crop_bw = zip(*params, strict=False)
+        x_l = [
+            self.inf_engine.pad_crop_fw(xi, params)
+            for xi, params in zip(x_l, pad_crop_fw, strict=False)
+        ]
 
-        patch_ds = Patch_Dataset(sampler, self.test_transform)
-        patch_lo = DataLoader(
-            patch_ds,
-            batch_size=self.test_batch_size,
-            num_workers=10,
-            shuffle=False,
-            pin_memory=True,
-            persistent_workers=True,
+        # 3. Forward: Make samples uniform shape
+        max_shape = np.max([xi.shape for xi in x_l], axis=0)[-2:]
+        params = (
+            self.inf_engine.pad_crop_params(xi.shape, max_shape, "crop_pad", is_torch=True)
+            for xi in x_l
         )
+        uniform_fw, uniform_bw = zip(*params, strict=False)
+        x_l = [
+            self.inf_engine.pad_crop_fw(xi, params)
+            for xi, params in zip(x_l, uniform_fw, strict=False)
+        ]
 
-        for patch, bbox in patch_lo:
-            patch = patch.float().to(self.device)
-
-            if self.inference_cfg.get("tta", False):
-                pred_patch = self.forward_tta(
-                    patch,
+        # 4. Forward: Stack to single Tensor
+        x: Tensor = torch.stack(x_l)
+        x = x.to(self.device)
+        # 5. Patch Based Inference
+        if (
+            max_shape[0] == target_size[0] and max_shape[1] == target_size[1]
+        ) or not self.inference_cfg.get("use_patch_inference", True):
+            # 5.1 Only do patch based when image is larger than target_size
+            if self.inference_cfg.get("use_tta", False):
+                # 5.1.1 Do inference with TTA
+                pred = self.forward_tta(
+                    x,
                     scales=self.inference_cfg.get("scales", [1]),
                     h_flip=self.inference_cfg.get("h_flip", False),
                     v_flip=self.inference_cfg.get("v_flip", False),
                 )
             else:
-                pred_patch = self(patch)
+                # 5.1.2 Do inference without TTA
+                pred = self.forward(x)
+        else:
+            # 5.2 Do Patch based inference
+            sampler = get_sampler(
+                image=x, patch_size=target_size, chunk_size=None, overlap=0.5, spatial_first=False
+            )
+            bs, _, w, h = x.shape
+            arr = torch.zeros([bs, self.inference_cfg.num_classes, w, h], device=self.device)
+            aggregator = get_aggregator(
+                sampler=sampler,
+                arr=arr,
+                device=str(self.device),
+                softmax_dim=None,
+                has_batch_dim=False,
+            )
+            # 5.3 Sample Patches
+            for patch, bbox in sampler:
+                patch = patch.float()  # .to(self.device)
+                if self.inference_cfg.get("use_tta", False):
+                    # 5.3.1 Do inference with TTA
+                    pred_patch = self.forward_tta(
+                        patch,
+                        scales=self.inference_cfg.get("scales", [1]),
+                        h_flip=self.inference_cfg.get("h_flip", False),
+                        v_flip=self.inference_cfg.get("v_flip", False),
+                    )
+                else:
+                    # 5.3.2 Do inference without TTA
+                    pred_patch = self.forward(patch)
+                pred_patch = first_from_dict(pred_patch)
+                aggregator.append(pred_patch, bbox)
+            # 5.3 Aggregate Patch Prediction
+            pred = {"out": aggregator.get_output(inplace=True)}
 
-            pred_patch = first_from_dict(pred_patch)
+        # -4. Backward: Back to list
+        pred_l: list[Tensor] = list(first_from_dict(pred))
 
-            aggregator.append(pred_patch, bbox)
-        return {"out": aggregator.get_output(inplace=True).unsqueeze(0)}
+        # -3. Backward: Make samples original shape
+        pred_l = [
+            self.inf_engine.pad_crop_bw(xi, params)
+            for xi, params in zip(pred_l, uniform_bw, strict=False)
+        ]
+
+        # -2. Backward: Pad_Crop
+        pred_l = [
+            self.inf_engine.pad_crop_bw(xi, params)
+            for xi, params in zip(pred_l, pad_crop_bw, strict=False)
+        ]
+        # -1. Backward: Resize
+        pred_l = [
+            self.inf_engine.resize_bw(xi, params)
+            for xi, params in zip(pred_l, resize_bw, strict=False)
+        ]
+
+        return pred_l
+
+    def forward_patch_parallel(self, x: ArrayLike) -> Tensor:
+        target_size = self.inference_cfg.get("target_size", None)
+        policy = self.inference_cfg.get("policy", None)
+
+        resize_fw, resize_bw = self.inf_engine.resize_params(x.shape, target_size, policy)
+        pad_crop_fw, pad_crop_bw = self.inf_engine.pad_crop_params(x.shape, target_size, policy)
+
+        # Preprocessing Forward
+        x = self.inf_engine.resize_fw(x, resize_fw)
+        x = self.inf_engine.pad_crop_fw(x, pad_crop_fw)
+        if (
+            x.shape[0] == target_size[0] and x.shape[1] == target_size[1]
+        ):  # or not self.inference_cfg.get("use_patch_inference", True):
+            x = self.test_transform(image=x)["image"].to(self.device)
+            if self.inference_cfg.get("use_tta", False):
+                pred = self.forward_tta(
+                    x.unsqueeze(0),
+                    scales=self.inference_cfg.get("scales", [1]),
+                    h_flip=self.inference_cfg.get("h_flip", False),
+                    v_flip=self.inference_cfg.get("v_flip", False),
+                )
+            else:
+                pred = self.forward(x.unsqueeze(0))
+        else:
+            sampler = get_sampler(
+                image=x,
+                patch_size=target_size,
+                chunk_size=None,
+                overlap=0.5,
+                spatial_first=True,
+            )
+
+            aggregator = get_aggregator(
+                sampler=sampler,
+                arr=torch.zeros(
+                    [self.inference_cfg.num_classes, *x.shape[0:2]], device=self.device
+                ),
+                device=str(self.device),
+                softmax_dim=None,
+                has_batch_dim=True,
+            )
+
+            patch_ds = Patch_Dataset(sampler, self.test_transform)
+            patch_lo = DataLoader(
+                patch_ds,
+                batch_size=self.test_batch_size,
+                num_workers=10,
+                shuffle=False,
+                pin_memory=True,
+                persistent_workers=True,
+            )
+
+            for patch, bbox in patch_lo:
+                patch = patch.float().to(self.device)
+
+                if self.inference_cfg.get("use_tta", False):
+                    pred_patch = self.forward_tta(
+                        patch,
+                        scales=self.inference_cfg.get("scales", [1]),
+                        h_flip=self.inference_cfg.get("h_flip", False),
+                        v_flip=self.inference_cfg.get("v_flip", False),
+                    )
+                else:
+                    pred_patch = self(patch)
+
+                pred_patch = first_from_dict(pred_patch)
+
+                aggregator.append(pred_patch, bbox)
+            pred = {"out": aggregator.get_output(inplace=True).unsqueeze(0)}
+        pred_t: Tensor = first_from_dict(pred)
+
+        # Preprocessing Backward
+        pred_t = self.inf_engine.resize_bw(pred_t, resize_bw)
+        pred_t = self.inf_engine.pad_crop_bw(pred_t, pad_crop_bw)
+        return pred_t
 
     def log_epoch(self, name: str, value: torch.Tensor, **kwargs: Any) -> None:
         """Log a single scalar metric by the current epoch instead of step"""
@@ -255,7 +409,7 @@ class TargetModule(LightningModule):
 
     # --- On Epoch Start Configuration --- #
     def on_test_epoch_start(self) -> None:
-        self.inf_enging = InferenceEngine()
+        self.inf_engine = InferenceEngine()
 
         self.test_metric_log: list[dict[str, torch.Tensor]] = []
         self.test_transform = hydra.utils.instantiate(self.inference_cfg.transform)
@@ -317,48 +471,49 @@ class TargetModule(LightningModule):
         return loss
 
     @torch.inference_mode()
-    def test_step(self, batch: TEST_BATCH, batch_idx: int) -> torch.Tensor:
+    def test_step(self, batch: BATCH_PARALLEL | PATCH_PARALLEL, batch_idx: int) -> torch.Tensor:
         """Run a test step."""
-        x, target, meta = batch
-        target_size = self.inference_cfg.get("target_size", None)
-        policy = self.inference_cfg.get("policy", None)
+        if self.inference_cfg.get("mode", "batch_parallel") == "batch_parallel":
+            x_l, target_l, meta_l = cast(BATCH_PARALLEL, batch)
+            # x_l: list[Tensor]
+            # target_l: list[Tensor]
+            # meta_l: list[dict[str, Any]]
 
-        resize_fw, resize_bw = self.inf_enging.resize_params(x.shape, target_size, policy)
-        pad_crop_fw, pad_crop_bw = self.inf_enging.pad_crop_params(x.shape, target_size, policy)
+            pred_l: list[Tensor] = self.forward_batch_parallel(x_l)
 
-        # Preprocessing Forward
-        x = self.inf_enging.resize_fw(x, resize_fw)
-        x = self.inf_enging.pad_crop_fw(x, pad_crop_fw)
-        if x.shape[0] == target_size[0] and x.shape[1] == target_size[1]:
-            x = self.test_transform(image=x)["image"].to(self.device)
-            if self.inference_cfg.get("tta", False):
-                pred = self.forward_tta(
-                    x.unsqueeze(0),
-                    scales=self.inference_cfg.get("scales", [1]),
-                    h_flip=self.inference_cfg.get("h_flip", False),
-                    v_flip=self.inference_cfg.get("v_flip", False),
-                )
-            else:
-                pred = self.forward(x.unsqueeze(0))
+            loss_batch = []
+            for p, t, m in zip(pred_l, target_l, meta_l, strict=False):
+                p = p.unsqueeze(0)
+                t = t.unsqueeze(0).to(device=p.device)
+                loss, _ = self._base_step_loss(p, t, "test", batch_size=1)
+                metric = self._base_step_metric(p, t, self.metric_test, batch_size=1)
+                loss_batch.append(loss)
+
+                res = {"file_name": m["file_name"]}
+                for k, v in metric.items():
+                    res[k.replace("metric_test/", "")] = v.detach().cpu().item()
+                self.test_metric_log.append(res)
+
+            return torch.stack(loss_batch).mean()
         else:
-            pred = self.forward_patch(x, target_size)
-        pred_t: Tensor = first_from_dict(pred)
+            x, target, meta = cast(PATCH_PARALLEL, batch)
+            # x: ArrayLike
+            # target: ArrayLike
+            # meta: dict[str, Any]
 
-        # Preprocessing Backward
-        pred_t = self.inf_enging.resize_bw(pred_t, resize_bw)
-        pred_t = self.inf_enging.pad_crop_bw(pred_t, pad_crop_bw)
+            pred: Tensor = self.forward_patch_parallel(x)
 
-        target = torch.from_numpy(target)
-        target = target.to(device=pred_t.device).unsqueeze(0)
-        loss, _ = self._base_step_loss(pred_t, target, "test", batch_size=1)
-        metric = self._base_step_metric(pred_t, target, self.metric_test, batch_size=1)
+            target = torch.from_numpy(target)
+            target = target.to(device=pred.device).unsqueeze(0)
+            loss, _ = self._base_step_loss(pred, target, "test", batch_size=1)
+            metric = self._base_step_metric(pred, target, self.metric_test, batch_size=1)
 
-        res = {"file_name": meta["file_name"]}
-        for k, v in metric.items():
-            res[k.replace("metric_test/", "")] = v.detach().cpu().item()
-        self.test_metric_log.append(res)
+            res = {"file_name": meta["file_name"]}
+            for k, v in metric.items():
+                res[k.replace("metric_test/", "")] = v.detach().cpu().item()
+            self.test_metric_log.append(res)
 
-        return loss
+            return loss
 
     # --- On Epoch End Configuration --- #
 

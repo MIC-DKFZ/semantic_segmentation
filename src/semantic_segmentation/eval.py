@@ -2,38 +2,33 @@ from pathlib import Path
 
 import hydra
 import torch
-from hydra.core.hydra_config import HydraConfig
-from hydra.core.override_parser.overrides_parser import OverridesParser
 from hydra.utils import instantiate
+from omegaconf import OmegaConf, open_dict
 
 from semantic_segmentation.lightning_utils.logging import RankedLogger, set_lightning_logging
 from semantic_segmentation.modules.datamodule import BaseDataModule
 from semantic_segmentation.modules.targetmodule import TargetModule
+from semantic_segmentation.modules.utils import build_datamodule, build_targetmodule
 
 log = RankedLogger(__name__, rank_zero_only=True)
 set_lightning_logging()
 
 
+def get_overrides():
+    # Get the current overrides and parse as dict
+    overrides_cl = list(hydra.core.hydra_config.HydraConfig.get().overrides.task)
+    # Remove all + and ++ prefixes
+    overrides_cl = [(x if not x.startswith("+") else x.replace("+", "", 1)) for x in overrides_cl]
+    overrides_cl = [(x if not x.startswith("+") else x.replace("+", "", 1)) for x in overrides_cl]
+    return OmegaConf.from_dotlist(overrides_cl)
+
+
 @hydra.main(version_base=None, config_path="../../config", config_name="eval")
 def evaluate(cfg):
-    hydra_cfg = HydraConfig.get()
-
-    # Get the hydra config groups, excluding the hydra ones
-    config_groups = hydra_cfg.runtime.choices.keys()
-    config_groups = [cg for cg in config_groups if not cg.startswith("hydra")]
-
-    # Get the current overrides and parse as dict
-    overrides_cl = hydra.core.hydra_config.HydraConfig.get().overrides.task
-    parsed = OverridesParser.create().parse_overrides(overrides_cl)
-    overrides_dict = {x.key_or_group: x.value() for x in parsed}
-
-    # Explicitly set the complete config for the override config groups
-    override_cg = [k for k in overrides_dict if k in config_groups]
-    for cg in override_cg:
-        overrides_dict[cg] = cfg[cg]
 
     # Get the used checkpoint file
     assert cfg.ckpt_dir
+
     ckpt_file = list(
         Path(cfg.ckpt_dir).joinpath("checkpoints").glob(f"{cfg.get('ckpt_type','best')}_*")
     )
@@ -42,11 +37,22 @@ def evaluate(cfg):
     ckpt_file = ckpt_file[0]
     log.info(f"Loading checkpoint from {ckpt_file}")
 
+    # Collect the config from the checkpoint
+    ckpt = torch.load(ckpt_file, map_location="cpu", weights_only=False)
+    hparams = OmegaConf.create(ckpt["hyper_parameters"])
+    datamodule_hparams = OmegaConf.create(ckpt["datamodule_hyper_parameters"])
+    del ckpt
+
+    # Collect the config from the commandline overrides
+    overrides_cfg = get_overrides()
+
+    # Merge the configs: 1) the run config 2) override with the config from the checkpoint 3) override the commandline arguments
+    with open_dict(cfg):
+        cfg = OmegaConf.merge(cfg, datamodule_hparams, hparams, overrides_cfg)
+
     # Initialize the datamodule and the model
-    datamodule = BaseDataModule.load_from_checkpoint(
-        checkpoint_path=ckpt_file, **overrides_dict
-    )  # ,dataset=cfg.dataset)#**overrides_dict)
-    model = TargetModule.load_from_checkpoint(checkpoint_path=ckpt_file, **overrides_dict)
+    datamodule: BaseDataModule = build_datamodule(cfg, ckpt_file)
+    model: TargetModule = build_targetmodule(cfg, ckpt_file)
 
     if cfg.settings.compile:
         model = torch.compile(model)
@@ -61,7 +67,7 @@ def evaluate(cfg):
         logger=logger,
     )
 
-    res = trainer.test(model=model, datamodule=datamodule)  # , ckpt_path=ckpt_file)
+    res = trainer.test(model=model, datamodule=datamodule)
     for k, v in res[0].items():
         log.info(f"{k}: {v}")
 

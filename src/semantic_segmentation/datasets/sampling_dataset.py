@@ -1,4 +1,3 @@
-import json
 import warnings
 from pathlib import Path
 
@@ -7,21 +6,10 @@ import numpy as np
 from vidata.file_manager import FileManager
 from vidata.io import load_json, load_jsongz
 from vidata.loaders import BaseLoader
+from vidata.task_manager import TaskManager
 
 from semantic_segmentation.datasets.base_dataset import BaseDataset
-from semantic_segmentation.datasets.sampling.sampler import SamplerPreprocessor
-
-
-def load_file(path: str | Path, class_id: str | None = None):
-    with np.load(path, allow_pickle=False) as z:
-        meta = json.loads(z["meta"].item())
-
-        if class_id is None:
-            return None, meta
-        elif class_id not in z.files:
-            raise ValueError(f"Class id {class_id} not found in {path}")
-        else:
-            return z[class_id], meta
+from semantic_segmentation.datasets.sampling.sampler import SamplerPreprocessor, load_file
 
 
 class SamplingDataset(BaseDataset):
@@ -31,6 +19,7 @@ class SamplingDataset(BaseDataset):
         label_file_manager: FileManager,
         image_loader: BaseLoader,
         label_loader: BaseLoader,
+        task_manager: TaskManager,
         sampling_dir: Path,
         transforms: A.BasicTransform | None = None,
         num_samples: int | None = None,
@@ -44,6 +33,7 @@ class SamplingDataset(BaseDataset):
             label_file_manager,
             image_loader,
             label_loader,
+            task_manager,
             transforms,
             num_samples,
         )
@@ -85,6 +75,7 @@ class SamplingDataset(BaseDataset):
             self.image_file_manager,
             self.label_file_manager,
             self.label_loader,
+            self.task_manager,
             self.sampling_dir,
             self.num_sampling_points,
             ignore_index=self.ignore_index,
@@ -120,10 +111,9 @@ class SamplingDataset(BaseDataset):
         # Sanity Check if coordinate is valid
         assert label[y, x] == int(cls_id)  # Select coordinate does not match the class id
         if self.transforms is not None:
-            transformed = self.transforms_sampling(image=image, mask=label, keypoints=[(y, x)])
-            image = transformed["image"]
-            label = transformed["mask"]
-            kp = transformed["keypoints"]
+
+            target = {"image": image, "mask": label, "keypoints": [(y, x)]}
+            image, label, kp = self.task_manager.apply_transforms(target, self.transforms_sampling)
 
             if len(kp) == 0 and not self._warned_missing_kp:
                 warnings.warn(

@@ -186,24 +186,18 @@ class TargetModule(LightningModule):
                 x_flip = self.inf_engine.flip_fw(x_scale, _flip_fw)
                 # --- 9. Model Inference --- #
                 pred_flip = first_from_dict(self(x_flip))
+                del x_flip
                 # --- 8. Flip Backward --- #
                 pred_flip = self.inf_engine.flip_bw(pred_flip, _flip_bw)
                 pred_scale = self.inf_engine.aggregate_prediction(pred_scale, pred_flip)
+                del pred_flip
+            del x_scale
             pred_scale = self.inf_engine.reduce_prediction(pred_scale, len(flip_dims))
             # --- 3. Scale Backward --- #
             pred_scale = self.inf_engine.scale_bw(pred_scale, _scale_bw)
             pred = self.inf_engine.aggregate_prediction(pred, pred_scale)
+            del pred_scale
         pred = self.inf_engine.reduce_prediction(pred, len(scales))
-        #
-        # viewer = napari.Viewer()
-        # viewer.add_image(x_flip.detach().cpu(), name="x_flip")
-        # viewer.add_image(x_scale.detach().cpu(), name="x_scale")
-        # viewer.add_image(x.detach().cpu(), name="x")
-        #
-        # viewer.add_image(pred_flip.detach().cpu(), name="pred_flip")
-        # viewer.add_image(pred_scale.detach().cpu(), name="pred_scale")
-        # viewer.add_image(pred.detach().cpu(), name="pred")
-        # napari.run()
 
         # ---  Return --- #
         return {"out": pred}
@@ -222,7 +216,6 @@ class TargetModule(LightningModule):
             self.inf_engine.resize_fw(xi, params)
             for xi, params in zip(x_l, resize_fw, strict=False)
         ]
-
         # 2. Forward: Pad_Crop
         params = (
             self.inf_engine.pad_crop_params(xi.shape, target_size, policy, is_torch=True)
@@ -248,7 +241,8 @@ class TargetModule(LightningModule):
 
         # 4. Forward: Stack to single Tensor
         x: Tensor = torch.stack(x_l)
-        x = x.to(self.device)
+
+        del x_l
         # 5. Patch Based Inference
         if (
             max_shape[0] == target_size[0] and max_shape[1] == target_size[1]
@@ -281,7 +275,7 @@ class TargetModule(LightningModule):
             )
             # 5.3 Sample Patches
             for patch, bbox in sampler:
-                patch = patch.float()  # .to(self.device)
+                patch = patch.float()
                 if self.inference_cfg.get("use_tta", False):
                     # 5.3.1 Do inference with TTA
                     pred_patch = self.forward_tta(
@@ -293,13 +287,16 @@ class TargetModule(LightningModule):
                 else:
                     # 5.3.2 Do inference without TTA
                     pred_patch = self.forward(patch)
+                del patch
                 pred_patch = first_from_dict(pred_patch)
                 aggregator.append(pred_patch, bbox)
+                del pred_patch
             # 5.3 Aggregate Patch Prediction
             pred = {"out": aggregator.get_output(inplace=True)}
 
         # -4. Backward: Back to list
         pred_l: list[Tensor] = list(first_from_dict(pred))
+        # del pred
 
         # -3. Backward: Make samples original shape
         pred_l = [
@@ -371,7 +368,6 @@ class TargetModule(LightningModule):
                 pin_memory=True,
                 persistent_workers=True,
             )
-
             for patch, bbox in patch_lo:
                 patch = patch.float().to(self.device)
 
@@ -394,6 +390,7 @@ class TargetModule(LightningModule):
         # Preprocessing Backward
         pred_t = self.inf_engine.resize_bw(pred_t, resize_bw)
         pred_t = self.inf_engine.pad_crop_bw(pred_t, pad_crop_bw)
+
         return pred_t
 
     def log_epoch(self, name: str, value: torch.Tensor, **kwargs: Any) -> None:
@@ -417,6 +414,9 @@ class TargetModule(LightningModule):
         if isinstance(batch_size, DictConfig | dict):
             batch_size = batch_size["test"] if "test" in batch_size else first_from_dict(batch_size)
         self.test_batch_size = batch_size
+
+    def on_predict_start(self) -> None:
+        self.inf_engine = InferenceEngine()
 
     # --- Step Configuration --- #
     def _base_step_loss(self, pred, target, stage, batch_size=None):
@@ -514,6 +514,23 @@ class TargetModule(LightningModule):
             self.test_metric_log.append(res)
 
             return loss
+
+    @torch.inference_mode()
+    def predict_step(self, batch, batch_idx: int) -> Tensor | list[Tensor]:
+        """Run a test step."""
+        if self.inference_cfg.get("mode", "batch_parallel") == "batch_parallel":
+            x_l, meta_l = batch
+            # x_l: list[Tensor]
+            # target_l: list[Tensor]
+            # meta_l: list[dict[str, Any]]
+            return self.forward_batch_parallel(x_l)  # list[Tensor]
+
+        else:
+            x, meta = batch
+            # x: ArrayLike
+            # target: ArrayLike
+            # meta: dict[str, Any]
+            return self.forward_patch_parallel(x)  # Tensor
 
     # --- On Epoch End Configuration --- #
 

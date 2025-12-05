@@ -24,7 +24,7 @@ defaults:
   - augmentation/cfg: default
 
     # Experiment override
-  - optional experiment: cityscapes/baseline
+  - optional experiment:
 
 lr: 0.01
 epochs: 2
@@ -68,6 +68,9 @@ inference:
   h_flip: ${augmentation.cfg.hflip} # TTA: Enables/disables horizontal flipping during.
   v_flip: ${augmentation.cfg.vflip} # TTA: Enables/disables vertical flipping during.
   scales: [0.5, 1.0, 1.5] # TTA: Use different scales for scaling input images.
+  # File Handlgin
+  Images: ${dataset.layers.Images}
+  Labels: ${dataset.layers.Labels}
 
 # Effective dataset parameters (pulled from data.group)
 num_classes: ${dataset.layers.Labels.classes}

@@ -3,13 +3,13 @@ defaults:
   - override /dataset: lip
 
 lr: 0.007
-epochs: 450 # * 250 steps --> 112.5k
+epochs: 440 # * 250 steps --> 110k
 momentum: 0.9
 weight_decay: 0.0005
 batch_size:
   train: 40
   val: 40
-  test: 40
+  test: 10
 
 training:
   num_steps:

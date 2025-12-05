@@ -4,6 +4,7 @@ import numpy as np
 from torch.utils.data import Dataset
 from vidata.file_manager import FileManager
 from vidata.loaders import BaseLoader
+from vidata.task_manager import TaskManager
 
 cv2.setNumThreads(0)  # We have to do this for albumentations
 
@@ -15,6 +16,7 @@ class BaseDataset(Dataset):
         label_file_manager: FileManager,
         image_loader: BaseLoader,
         label_loader: BaseLoader,
+        task_manager: TaskManager,
         transforms: A.BasicTransform | None = None,
         num_samples: int | None = None,
     ):
@@ -27,6 +29,8 @@ class BaseDataset(Dataset):
 
         self.image_loader = image_loader
         self.label_loader = label_loader
+        self.task_manager = task_manager
+
         self.transforms = transforms
         self.num_samples = num_samples
 
@@ -46,9 +50,8 @@ class BaseDataset(Dataset):
         label, _ = self.label_loader(label_file)
 
         if self.transforms is not None:
-            transformed = self.transforms(image=image, mask=label)
-            image = transformed["image"]
-            label = transformed["mask"]
+            target = {"image": image, "mask": label}
+            image, label = self.task_manager.apply_transforms(target, self.transforms)
         return image, label, meta
 
     def __len__(self):

@@ -20,13 +20,34 @@ def pad_tensor(
         If the target pad size is smaller than or equal to the current size of the tensor,
         the original tensor is returned.
     """
-    # if pad_size[0] <= x.shape[-2] and pad_size[1] <= x.shape[-1]:
-    #     return x
-    # pad_l = max((pad_size[0] - x.shape[-2]) // 2, 0)
-    # pad_r = max(pad_size[0] - x.shape[-2] - pad_l, 0)
-    # pad_t = max((pad_size[1] - x.shape[-1]) // 2, 0)
-    # pad_b = max(pad_size[1] - x.shape[-1] - pad_t, 0)
-    return F.pad(x, pad=(pad_l, pad_r, pad_t, pad_b), mode=mode, value=value)
+    if mode != "constant" and (
+        pad_t >= x.shape[-2] or pad_b >= x.shape[-2] or pad_l >= x.shape[-1] or pad_r >= x.shape[-1]
+    ):
+        # Padding with reflect is limited to pad size being smaller than image size, so if pad size if larger
+        # we pad with e.g. reflect as large as possible and make a constant crop for the rest
+
+        tmp_t = min(x.shape[0], pad_t)
+        tmp_b = min(x.shape[0], pad_t)
+        tmp_l = min(x.shape[1], pad_t)
+        tmp_r = min(x.shape[1], pad_t)
+
+        x = F.pad(x, pad=(tmp_l, tmp_r, tmp_t, tmp_b), mode=mode, value=value)
+
+        rest_t = pad_t - tmp_t
+        rest_b = pad_b - tmp_b
+        rest_l = pad_l - tmp_l
+        rest_r = pad_r - tmp_r
+
+        return F.pad(x, pad=(rest_l, rest_r, rest_t, rest_b), mode="constant", value=value)
+
+    else:
+        # if pad_size[0] <= x.shape[-2] and pad_size[1] <= x.shape[-1]:
+        #     return x
+        # pad_l = max((pad_size[0] - x.shape[-2]) // 2, 0)
+        # pad_r = max(pad_size[0] - x.shape[-2] - pad_l, 0)
+        # pad_t = max((pad_size[1] - x.shape[-1]) // 2, 0)
+        # pad_b = max(pad_size[1] - x.shape[-1] - pad_t, 0)
+        return F.pad(x, pad=(pad_l, pad_r, pad_t, pad_b), mode=mode, value=value)
 
 
 def crop_tensor(x: torch.Tensor, x_min: int, y_min: int, x_max: int, y_max: int) -> torch.Tensor:

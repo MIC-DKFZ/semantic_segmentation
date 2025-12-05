@@ -2,14 +2,14 @@
 defaults:
   - override /dataset: ade20k
 
-lr: 0.02
+lr: 0.004
 epochs: 600 # * 250 steps --> 150k
 momentum: 0.9
 weight_decay: 0.0001
 batch_size:
   train: 16
   val: 16
-  test: 16
+  test: 6
 
 training:
   num_steps:
@@ -18,7 +18,7 @@ training:
 
 augmentation:
   cfg:
-    target_size: [520, 520]
+    target_size: [512, 512]
     policy: resize_short_crop #| resize | resize_short_crop | null
     scale: [0.5, 2.0]
     vflip: False

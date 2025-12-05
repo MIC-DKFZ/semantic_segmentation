@@ -62,8 +62,7 @@ class InferenceEngine:
             params_bw = {"size": (img_h, img_w)}
         elif policy == "resize_short_crop":
             _scale = max(height / img_h, width / img_w)
-            _size = (int(img_h * _scale), int(img_w * _scale))
-
+            _size = (round(img_h * _scale), round(img_w * _scale))
             params_fw = {"size": _size} if is_torch else {"target_shape": _size, "interpolation": 1}
             params_bw = {"size": (img_h, img_w)}
         elif policy == "crop_pad":
@@ -125,7 +124,7 @@ class InferenceEngine:
                         "pad_b": max_h,
                         "pad_l": min_w,
                         "pad_r": max_w,
-                        "mode": "constant",
+                        "mode": "reflect",  # "reflect",  # "constant",
                         "value": 0,
                     }
                 else:

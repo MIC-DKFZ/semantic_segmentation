@@ -14,11 +14,32 @@ pip install -e ./
 
 # TODOS
 
+Task Manager:
+
+- Patching
+- Augmentation
+- Reduction
+- Save
+- Viz
+
+Release Plan:
+
+- 0.0 Template
+
+- 1.0 Semantic Segmentation + Benchmarks
+
+- 1.1 Advanced Benchmarks
+
+- 2.0 Multilabel Segmentation
+
 - inference w/o pretrained weights
+
 - organize output:
+
   - what is needed for testing/inference?
   - what's is validation?
   - what is logging?
+  - logging: Dataset/Model/Experiment/ID/...
 
 # Results
 
@@ -46,7 +67,7 @@ pip install -e ./
 
 # Models
 
-1. Download the weights a place them in the `pretrained_weights folder`
+1. Download the weights a place them in the `pretrained_weights` folder
 2. Change the
 
 | Model                                             | Download Weights                                                                    | Config File                 |

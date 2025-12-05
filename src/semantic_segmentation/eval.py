@@ -23,32 +23,30 @@ def get_overrides():
     return OmegaConf.from_dotlist(overrides_cl)
 
 
-@hydra.main(version_base=None, config_path="../../config", config_name="eval")
-def evaluate(cfg):
+def merge_with_ckpt(cfg, ckpt_dir, ckpt_type, overrides, verbose=True):
 
-    # Get the used checkpoint file
-    assert cfg.ckpt_dir
-
-    ckpt_file = list(
-        Path(cfg.ckpt_dir).joinpath("checkpoints").glob(f"{cfg.get('ckpt_type','best')}_*")
-    )
+    ckpt_file = list(Path(ckpt_dir).joinpath("checkpoints").glob(f"{ckpt_type}_*"))
     if not ckpt_file:
-        raise FileNotFoundError(f"No checkpoint file matching {cfg.get('ckpt_type','best')} found.")
+        raise FileNotFoundError("No checkpoint file found.")
     ckpt_file = ckpt_file[0]
-    log.info(f"Loading checkpoint from {ckpt_file}")
+    if verbose:
+        log.info(f"Loading checkpoint from {ckpt_file}")
 
-    # Collect the config from the checkpoint
     ckpt = torch.load(ckpt_file, map_location="cpu", weights_only=False)
     hparams = OmegaConf.create(ckpt["hyper_parameters"])
     datamodule_hparams = OmegaConf.create(ckpt["datamodule_hyper_parameters"])
     del ckpt
-
-    # Collect the config from the commandline overrides
-    overrides_cfg = get_overrides()
-
-    # Merge the configs: 1) the run config 2) override with the config from the checkpoint 3) override the commandline arguments
     with open_dict(cfg):
-        cfg = OmegaConf.merge(cfg, datamodule_hparams, hparams, overrides_cfg)
+        cfg = OmegaConf.merge(cfg, datamodule_hparams, hparams, overrides)
+    return cfg, ckpt_file
+
+
+@hydra.main(version_base=None, config_path="../../config", config_name="eval")
+def evaluate(cfg):
+    # Get the used checkpoint file
+    assert cfg.ckpt_dir
+    overrides_cfg = get_overrides()
+    cfg, ckpt_file = merge_with_ckpt(cfg, cfg.ckpt_dir, cfg.get("ckpt_type", "best"), overrides_cfg)
 
     # Initialize the datamodule and the model
     datamodule: BaseDataModule = build_datamodule(cfg, ckpt_file)

@@ -7,6 +7,7 @@ import numpy as np
 from vidata.file_manager import FileManager
 from vidata.io import save_jsongz
 from vidata.loaders import BaseLoader
+from vidata.task_manager import TaskManager
 from vidata.utils.multiprocess import multiprocess_iter
 
 
@@ -18,8 +19,8 @@ def load_file(path: str | Path, class_id: str | None = None):
             return None, meta
         elif class_id not in z.files:
             raise ValueError(f"Class id {class_id} not found in {path}")
-        else:
-            return z[class_id], meta
+
+        return z[class_id], meta
 
 
 class SamplerPreprocessor:
@@ -28,6 +29,7 @@ class SamplerPreprocessor:
         image_file_manager: FileManager,
         label_file_manager: FileManager,
         label_loader: BaseLoader,
+        task_manager: TaskManager,
         output_dir: str | Path,
         num_sampling_points: int = 10000,
         num_processes: int = 16,
@@ -38,6 +40,7 @@ class SamplerPreprocessor:
         self.img_fm = image_file_manager
         self.lbl_fm = label_file_manager
         self.label_loader = label_loader
+        self.task_manager = task_manager
         self.num_sampling_points = num_sampling_points
         self.num_processes = num_processes
         self.chunk_size = chunk_size
@@ -53,20 +56,9 @@ class SamplerPreprocessor:
         output_file = self.output_dir / "coords" / f"{meta['label_file']}.npz"
 
         label, _ = self.label_loader(label_file)  # [...
-        meta["shape"] = label.shape
-        counts = np.bincount(label.ravel())  # length = max(label)+1
-        unique_vals = np.nonzero(counts)[0]
-        counts = counts[unique_vals]
+        meta["shape"] = self.task_manager.spatial_dims(label.shape)
 
-        MAX_PIXELS_PER_CLASS = 1_000_000_000
-
-        idx_max_val = label.shape[0] * label.shape[1]
-        idx_dtype = np.uint64
-        idx_dtype = np.uint32 if idx_max_val <= np.iinfo(np.int32).max else idx_dtype
-        idx_dtype = np.uint16 if idx_max_val <= np.iinfo(np.uint16).max else idx_dtype
-        # use_i32 = (label.shape[0] * label.shape[1]) <= np.iinfo(np.int32).max
-
-        self.rng = np.random.default_rng()
+        unique_vals, counts = self.task_manager.class_ids(label, return_counts=True)
 
         # Remove Background Class and Ignore index if needed
         mask = np.ones(unique_vals.shape, dtype=bool)
@@ -81,12 +73,20 @@ class SamplerPreprocessor:
         meta["unique"] = unique_vals.tolist()
         meta["counts"] = counts.tolist()
 
+        MAX_PIXELS_PER_CLASS = 1_000_000_000
+
+        idx_max_val = meta["shape"][0] * meta["shape"][1]
+        idx_dtype = np.uint64
+        idx_dtype = np.uint32 if idx_max_val <= np.iinfo(np.int32).max else idx_dtype
+        idx_dtype = np.uint16 if idx_max_val <= np.iinfo(np.uint16).max else idx_dtype
+        # use_i32 = (label.shape[0] * label.shape[1]) <= np.iinfo(np.int32).max
+
+        self.rng = np.random.default_rng()
         # Select Point for each Class
         sampled_points: dict[str, np.ndarray] = {}
         for cls in unique_vals:
+            mask = self.task_manager.class_location(label, cls, return_mask=True)
 
-            # Boolean mask for this class
-            mask = label == cls  # binary mask for cls
             flat_idx = np.flatnonzero(mask)  # linear indices where label==cls
             del mask
 
@@ -119,8 +119,6 @@ class SamplerPreprocessor:
     def setup(self):
         lbl_files = []
         img_files = []
-        lbl_names = []
-        img_names = []
 
         # only process files which not already exist
         for lbl_file, img_file in zip(self.lbl_fm, self.img_fm, strict=False):
@@ -131,9 +129,6 @@ class SamplerPreprocessor:
             else:
                 lbl_files.append(lbl_file)
                 img_files.append(img_file)
-                img_names.append(self.img_fm.name_from_path(img_file, False))
-                lbl_names.append(self.lbl_fm.name_from_path(lbl_file, False))
-
         if len(lbl_files) > 0:
             multiprocess_iter(
                 self.setup_case,
@@ -144,11 +139,12 @@ class SamplerPreprocessor:
 
     def collate(self):
         files = FileManager(self.output_dir / "coords", ".npz", recursive=True)
-        data = [load_file(file)[1] for file in files]
         class_to_files = defaultdict(list)
-        for entry in data:
+        for file in files:
+            _, entry = load_file(file)
             file_name = entry["label_file"]
-            for cls in entry["unique"]:
-                class_to_files[cls].append(file_name)
+            unique_classes = entry["unique"]
+            for cls in unique_classes:
+                class_to_files[int(cls)].append(file_name)
         class_to_files = dict(sorted(class_to_files.items()))
         save_jsongz(class_to_files, self.output_dir / "sampling_class_map.json.gz")

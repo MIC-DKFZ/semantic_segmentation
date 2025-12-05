@@ -1,6 +1,7 @@
 defaults:
   - train # Use the settings defined in the training config (training.yaml)
   - _self_ # Overwrite behaviour
+  - override /dataset:
 
 ckpt_dir: ???
 ckpt_type: best

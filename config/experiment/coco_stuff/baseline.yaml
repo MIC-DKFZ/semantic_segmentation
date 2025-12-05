@@ -9,7 +9,7 @@ weight_decay: 0.0001
 batch_size:
   train: 16
   val: 16
-  test: 16
+  test: 8
 
 training:
   num_steps:

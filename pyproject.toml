@@ -38,6 +38,7 @@ dependencies = [
     "vidata",
     "napari_data_inspection",
     "patchly",
+    "shortuuid",
 ]
 
 

@@ -36,7 +36,7 @@ batch_size:
   val: 8
   test: 8
 num_workers: 10
-tag: "dev"
+tag: ""
 
 # Training extras
 training:

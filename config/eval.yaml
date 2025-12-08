@@ -8,4 +8,4 @@ ckpt_type: best
 ###### Hydra ######
 hydra:
   run:
-    dir: ${ckpt_dir}/eval_${now:%Y-%m-%d_%H-%M-%S} # Log the results into the checkpoint folder
+    dir: ${ckpt_dir}/eval_${uid:} # Log the results into the checkpoint folder

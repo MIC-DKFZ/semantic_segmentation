@@ -45,6 +45,12 @@ def merge_with_ckpt(cfg, ckpt_dir, ckpt_type, overrides, verbose=True):
 def evaluate(cfg):
     # Get the used checkpoint file
     assert cfg.ckpt_dir
+    output_dir = Path(hydra.core.hydra_config.HydraConfig.get().runtime.output_dir)
+    log.info(f"Output Directory:  {output_dir}")
+    log.info(f"Experient ID:      {output_dir.parent.parent.name}")
+    log.info(f"Run ID:            {output_dir.parent.name}")
+    log.info(f"Eval ID:           {output_dir.name}")
+
     overrides_cfg = get_overrides()
     cfg, ckpt_file = merge_with_ckpt(cfg, cfg.ckpt_dir, cfg.get("ckpt_type", "best"), overrides_cfg)
 

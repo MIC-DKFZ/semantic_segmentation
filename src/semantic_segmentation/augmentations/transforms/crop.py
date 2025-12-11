@@ -25,12 +25,12 @@ def pad_tensor(
     ):
         # Padding with reflect is limited to pad size being smaller than image size, so if pad size if larger
         # we pad with e.g. reflect as large as possible and make a constant crop for the rest
-
-        tmp_t = min(x.shape[0], pad_t)
-        tmp_b = min(x.shape[0], pad_t)
-        tmp_l = min(x.shape[1], pad_t)
-        tmp_r = min(x.shape[1], pad_t)
-
+        # print("PAD", x.shape, pad_t, pad_b, pad_l, pad_r)
+        tmp_t = min(x.shape[-2] - 1, pad_t)
+        tmp_b = min(x.shape[-2] - 1, pad_b)
+        tmp_l = min(x.shape[-1] - 1, pad_l)
+        tmp_r = min(x.shape[-1] - 1, pad_r)
+        # print("Temp", x.shape, tmp_t, tmp_b, tmp_l, tmp_r)
         x = F.pad(x, pad=(tmp_l, tmp_r, tmp_t, tmp_b), mode=mode, value=value)
 
         rest_t = pad_t - tmp_t

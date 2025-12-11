@@ -4,7 +4,6 @@ defaults:
   - override /dataset:
 
 ckpt_dir: ???
-ckpt_type: best
 ###### Hydra ######
 hydra:
   run:

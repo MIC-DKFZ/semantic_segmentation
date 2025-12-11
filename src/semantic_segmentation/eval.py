@@ -52,7 +52,9 @@ def evaluate(cfg):
     log.info(f"Eval ID:           {output_dir.name}")
 
     overrides_cfg = get_overrides()
-    cfg, ckpt_file = merge_with_ckpt(cfg, cfg.ckpt_dir, cfg.get("ckpt_type", "best"), overrides_cfg)
+    cfg, ckpt_file = merge_with_ckpt(
+        cfg, cfg.ckpt_dir, cfg.inference.get("ckpt_type", "best"), overrides_cfg
+    )
 
     # Initialize the datamodule and the model
     datamodule: BaseDataModule = build_datamodule(cfg, ckpt_file)

@@ -16,6 +16,7 @@ from semantic_segmentation.lightning_utils.logging import (
 from semantic_segmentation.modules.datamodule import BaseDataModule
 from semantic_segmentation.modules.targetmodule import TargetModule
 from semantic_segmentation.modules.utils import build_datamodule, build_targetmodule
+from semantic_segmentation.utils.hydra_resolver import uid
 
 log = RankedLogger(__name__, rank_zero_only=True)
 set_lightning_logging()
@@ -30,10 +31,10 @@ def train(cfg):
 
     # --- Logging Config, Torch and GPU information--- #
     num_devices = torch.cuda.device_count() if cfg.trainer.devices == -1 else cfg.trainer.devices
-    log.info(f"Available GPUs: {torch.cuda.device_count()} - {torch.cuda.get_device_name()}")
-    log.info(f"Selected GPUs: {num_devices}")
-    log.info(f"CUDA version: {torch._C._cuda_getCompiledVersion()}")
-    log.info(f"Pytorch version: {torch.__version__}")
+    log.info(f"Available GPUs:    {torch.cuda.device_count()} - {torch.cuda.get_device_name()}")
+    log.info(f"Selected GPUs:     {num_devices}")
+    log.info(f"CUDA version:      {torch._C._cuda_getCompiledVersion()}")
+    log.info(f"Pytorch version:   {torch.__version__}")
 
     # --- Initialize the DataModule --- #
     accumulate_grad_batches = cfg.trainer.get("accumulate_grad_batches", 1)
@@ -50,9 +51,11 @@ def train(cfg):
     bs_train_dl = datamodule.dataloader_batch_size("train")
     steps_epoch_train = int(len_train // bs_train)
     steps_global_train = steps_epoch_train * cfg.epochs
+
     log.info(f"Training Dataset with length {len_train} and {num_samples_train} Samples")
     log.info(f"     Batch Size: {bs_train} | Devices: {num_devices} | Accumulate Grad Batches: {accumulate_grad_batches} | Dataloader Batch Size: {bs_train_dl}")  # fmt: skip
     log.info(f"     Steps per Epoch: {steps_epoch_train} | Epochs: {cfg.epochs} | Total Steps: {steps_global_train}")  # fmt: skip
+
     # Validation Data
     len_val = len(datamodule.val_dataset)
     num_samples_val = len(datamodule.val_dataset.image_file_manager)
@@ -60,6 +63,7 @@ def train(cfg):
     bs_val_dl = datamodule.dataloader_batch_size("val")
     steps_epoch_val = int(np.ceil(len_val // bs_val))
     steps_global_val = steps_epoch_val * cfg.epochs
+
     log.info(f"Validation Dataset with length {len_val} and {num_samples_val} Samples")
     log.info(f"     Batch Size: {bs_val} | Devices: {num_devices} | Dataloader Batch Size: {bs_val_dl}" )  # fmt: skip
     log.info(f"     Steps per Epoch: {steps_epoch_val} | Epochs: {cfg.epochs} | Total Steps: {steps_global_val}")  # fmt: skip
@@ -103,6 +107,7 @@ def train(cfg):
         strategy="ddp" if num_devices > 1 else "auto",
         sync_batchnorm=num_devices > 1,
     )
+
     # --- Log Hyperparameters --- #
     log_hyperparameters(cfg, model, trainer)
 
@@ -126,19 +131,29 @@ def train(cfg):
     if cfg.settings.get("test_after_fit", False):
         datamodule.setup("test")
 
+        cfg.logger.save_dir = output_dir / f"eval_{uid()}"
+        logger = instantiate(cfg.logger)
+        trainer.logger = logger
+
         # Test Data
         len_test = len(datamodule.test_dataset)
         bs_test = datamodule.effective_batch_size("test")
         bs_test_dl = datamodule.dataloader_batch_size("test")
         steps_test = int(np.ceil(len_test // bs_test))
+
         log.info(f"Test Dataset with length {len_val}")
         log.info(f"     Batch Size: {bs_test} | Devices: {num_devices} | Dataloader Batch Size: {bs_test_dl}")  # fmt: skip
         log.info(f"     Total Steps: {steps_test}")  # fmt: skip
 
+        use_best = cfg.inference.get("ckpt_type", "best") == "best" and cfg.settings.get(
+            "save_best", False
+        )
+        ckpt_type = "best" if use_best else "last"
+        log.info(f"    Checkpoint Type: {ckpt_type}")
         trainer.test(
             model,
             dataloaders=datamodule.test_dataloader(),
-            ckpt_path="best" if cfg.settings.get("save_best", False) else None,
+            ckpt_path="best" if use_best else None,
         )
 
         metric_dict = {

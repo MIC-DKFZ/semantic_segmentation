@@ -1,7 +1,9 @@
 import argparse
 
 import hydra
-from napari_data_inspection.dataset_inspection import run_dataset_inspection
+
+# from napari_data_inspection.dataset_inspection import run_dataset_inspection
+from napari_data_inspection.dataset_inspection.dataset_widget import run_dataset_inspection
 
 from semantic_segmentation.modules.datamodule import BaseDataModule
 from semantic_segmentation.modules.utils import build_datamodule
@@ -35,7 +37,8 @@ if __name__ == "__main__":
         dataset = datamodule.test_dataset
     else:
         raise ValueError(f"{split} is not a valid split")
-
+    if no_aug:
+        dataset.transforms = None
     print(f"Dataset {cfg.dataset.name} | Split {split} | Size = len {len(dataset)}")
     if hasattr(dataset, "transforms"):
         print("Transforms", dataset.transforms)

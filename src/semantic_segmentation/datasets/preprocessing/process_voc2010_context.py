@@ -1,151 +1,26 @@
-# import argparse
 import argparse
 import shutil
 from pathlib import Path
 
 import numpy as np
-
-#
-# import numpy as np
-# import pyrootutils
 import scipy.io
 from vidata.io import save_image
 from vidata.utils.multiprocess import multiprocess_iter
 
-#
-# pyrootutils.setup_root(__file__, indicator=".project-root", pythonpath=True)
-#
-# from src.data.data_io.image_io import write_mask
-# from src.utils.file_managment import collect_files, join, makedir
-# from src.utils.multiprocessor import multiprocess_iter
+# fmt: off
+CLASSES = ['aeroplane', 'bag', 'bed', 'bedclothes', 'bench', 'bicycle', 'bird', 'boat', 'book',
+           'bottle', 'building', 'bus', 'cabinet', 'car', 'cat', 'ceiling', 'chair', 'cloth',
+           'computer', 'cow', 'cup', 'curtain', 'dog', 'door', 'fence', 'floor', 'flower', 'food',
+           'grass', 'ground', 'horse', 'keyboard', 'light', 'motorbike', 'mountain', 'mouse',
+           'person', 'plate', 'platform', 'pottedplant', 'road', 'rock', 'sheep', 'shelves',
+           'sidewalk', 'sign', 'sky', 'snow', 'sofa', 'table', 'track', 'train', 'tree', 'truck',
+           'tvmonitor', 'wall', 'water', 'window', 'wood']
 
-CLASSES = (
-    "background",
-    "aeroplane",
-    "bag",
-    "bed",
-    "bedclothes",
-    "bench",
-    "bicycle",
-    "bird",
-    "boat",
-    "book",
-    "bottle",
-    "building",
-    "bus",
-    "cabinet",
-    "car",
-    "cat",
-    "ceiling",
-    "chair",
-    "cloth",
-    "computer",
-    "cow",
-    "cup",
-    "curtain",
-    "dog",
-    "door",
-    "fence",
-    "floor",
-    "flower",
-    "food",
-    "grass",
-    "ground",
-    "horse",
-    "keyboard",
-    "light",
-    "motorbike",
-    "mountain",
-    "mouse",
-    "person",
-    "plate",
-    "platform",
-    "pottedplant",
-    "road",
-    "rock",
-    "sheep",
-    "shelves",
-    "sidewalk",
-    "sign",
-    "sky",
-    "snow",
-    "sofa",
-    "table",
-    "track",
-    "train",
-    "tree",
-    "truck",
-    "tvmonitor",
-    "wall",
-    "water",
-    "window",
-    "wood",
-)
-
-mapping = np.array(
-    [
-        0,
-        2,
-        9,
-        18,
-        19,
-        22,
-        23,
-        25,
-        31,
-        33,
-        34,
-        44,
-        45,
-        46,
-        59,
-        65,
-        68,
-        72,
-        80,
-        85,
-        98,
-        104,
-        105,
-        113,
-        115,
-        144,
-        158,
-        159,
-        162,
-        187,
-        189,
-        207,
-        220,
-        232,
-        258,
-        259,
-        260,
-        284,
-        295,
-        296,
-        308,
-        324,
-        326,
-        347,
-        349,
-        354,
-        355,
-        360,
-        366,
-        368,
-        397,
-        415,
-        416,
-        420,
-        424,
-        427,
-        440,
-        445,
-        454,
-        458,
-    ]
-)
+mapping = np.array([ 0, 2, 9, 18, 19, 22, 23, 25, 31, 33, 34, 44, 45, 46, 59, 65, 68, 72, 80, 85,
+                     98, 104, 105, 113, 115, 144, 158, 159, 162, 187, 189, 207, 220, 232, 258, 259,
+                     260, 284, 295, 296, 308, 324, 326, 347, 349, 354, 355, 360, 366, 368, 397,
+                     415, 416, 420, 424, 427, 440,  445, 454, 458])
+# fmt: on
 
 
 def process_case(file_in: str, file_out: str) -> None:
@@ -161,82 +36,6 @@ def process_case(file_in: str, file_out: str) -> None:
     save_image(mask.astype(np.uint8), file_out)
 
 
-#
-#
-# if __name__ == "__main__":
-#     """
-#     download from http://host.robots.ox.ac.uk/pascal/VOC/voc2010/index.html#devkit.
-#     Filter the relevant classes and set all not set pixels to 255
-#     """
-#     parser = argparse.ArgumentParser()
-#     parser.add_argument("data_path", type=str)
-#     parser.add_argument("--num_processes", type=int, default=8)
-#     args = parser.parse_args()
-#
-#     root = args.data_path
-#     p = args.num_processes
-#
-#     makedir(join(root, "Annotations", "train"))
-#     makedir(join(root, "Annotations", "val"))
-#     makedir(join(root, "Images", "train"))
-#     makedir(join(root, "Images", "val"))
-#
-#     label_files = collect_files(join(root, "trainval", "trainval"), postfix=".mat")
-#
-#     with open(
-#         join(
-#             root,
-#             "VOCtrainval_03-May-2010",
-#             "VOCdevkit",
-#             "VOC2010",
-#             "ImageSets",
-#             "Main",
-#             "train.txt",
-#         )
-#     ) as file:
-#         train = file.readlines()
-#         train = [line.rstrip() for line in train]
-#     with open(
-#         join(
-#             root,
-#             "VOCtrainval_03-May-2010",
-#             "VOCdevkit",
-#             "VOC2010",
-#             "ImageSets",
-#             "Main",
-#             "val.txt",
-#         )
-#     ) as file:
-#         val = file.readlines()
-#         val = [line.rstrip() for line in val]
-#
-#     print("## Convert Annotation Data ##")
-#     for split, files in zip(["train", "val"], [train, val]):
-#         label_dir = join(root, "trainval", "trainval")
-#         input_files = [join(label_dir, file + ".mat") for file in files]
-#         output_files = [join(root, "Annotations", split, file + ".png") for file in files]
-#
-#         multiprocess_iter(
-#             process_case,
-#             iterables={"input_file": input_files, "output_file": output_files},
-#             p=p,
-#             desc=f"Processing labels: {split}",
-#         )
-#
-#     print("## Copy Image Data ##")
-#     for split, files in zip(["train", "val"], [train, val]):
-#         image_dir = join(root, "VOCtrainval_03-May-2010", "VOCdevkit", "VOC2010", "JPEGImages")
-#         input_files = [join(image_dir, file + ".jpg") for file in files]
-#         output_files = [join(root, "Images", split, file + ".jpg") for file in files]
-#
-#         multiprocess_iter(
-#             shutil.copy,
-#             iterables={"src": input_files, "dst": output_files},
-#             p=p,
-#             desc=f"Processing images: {split}",
-#         )
-
-
 def preprocess_pascal_voc(input_dir, output_dir, num_processes):
     """Preprocess the cityscapes dataset by remapping the class ids into the 19 class format."""
     ds_name = "PASCAL_VOC2010"
@@ -246,6 +45,10 @@ def preprocess_pascal_voc(input_dir, output_dir, num_processes):
     (output_dir / "labels" / "val").mkdir(parents=True, exist_ok=True)
     (output_dir / "images" / "train").mkdir(parents=True, exist_ok=True)
     (output_dir / "images" / "val").mkdir(parents=True, exist_ok=True)
+
+    with open(output_dir / "labels.txt", "w") as f:
+        for idx, name in enumerate(CLASSES):
+            f.write(f"{idx}: {name}\n")
 
     # Get Splits
     splits_dir = (

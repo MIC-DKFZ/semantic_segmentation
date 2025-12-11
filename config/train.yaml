@@ -38,6 +38,11 @@ batch_size:
 num_workers: 10
 tag: ""
 
+# Some Paths
+output_dir: ${hydra:runtime.cwd}/logs
+root_weights: ${hydra:runtime.cwd}/pretrained_weights
+root_data: ${dataset.root_data}
+
 # Training extras
 training:
   sampling: False
@@ -50,7 +55,7 @@ training:
 # Inference / TTA
 inference:
   # General Stuff
-  use_best: True
+  ckpt_type: best # best | last
   mode:
     "batch_parallel" # "batch_parallel" = DataLoader loads many images in parallel;
     # "patch_parallel" = load one image at a time but process its patches in parallel
@@ -77,11 +82,7 @@ num_classes: ${dataset.layers.Labels.classes}
 ignore_bg: ${dataset.layers.Labels.ignore_bg}
 ignore_index: ${dataset.layers.Labels.ignore_index}
 
-# These will be updated during run time
-
+# These will be updated during runtime
 steps:
 num_devices:
 effective_batch_size:
-
-paths:
-  output_dir: ???

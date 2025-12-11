@@ -6,8 +6,8 @@ import numpy as np
 from lightning import LightningModule, Trainer
 from lightning.pytorch.callbacks import BasePredictionWriter
 from vidata import FileManager
-from vidata.loaders import BaseLoader
 from vidata.task_manager import TaskManager
+from vidata.writers import BaseWriter
 
 
 class PredictionWriter(BasePredictionWriter):
@@ -16,7 +16,7 @@ class PredictionWriter(BasePredictionWriter):
         self,
         output_dir: Path | str,
         file_manager: FileManager,
-        label_writer: BaseLoader,
+        label_writer: BaseWriter,
         task_manager: TaskManager,
         write_interval: str = "batch",
     ) -> None:

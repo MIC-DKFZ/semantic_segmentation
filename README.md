@@ -2,17 +2,7 @@
   <img src="imgs/Logos/HI_Title.png" >
 </p>
 
-# Installation
-
-```bash
-git clone https://github.com/MIC-DKFZ/semantic_segmentation.git
-cd semantic_segmentation
-pip install -e ./
-```
-
-**Note**: PyTorch may require a manual installation depending on your OS/GPU. Follow the instructions [here](https://pytorch.org/get-started/locally/#start-locally).
-
-# TODOS
+# NODES
 
 Task Manager:
 
@@ -21,6 +11,11 @@ Task Manager:
 - Reduction
 - Save
 - Viz
+
+collect_results
+
+- Group run
+- group experiment
 
 Release Plan:
 
@@ -34,12 +29,15 @@ Release Plan:
 
 - inference w/o pretrained weights
 
-- organize output:
+# Installation
 
-  - what is needed for testing/inference?
-  - what's is validation?
-  - what is logging?
-  - logging: Dataset/Model/Experiment/ID/...
+```bash
+git clone https://github.com/MIC-DKFZ/semantic_segmentation.git
+cd semantic_segmentation
+pip install -e ./
+```
+
+**Note**: PyTorch may require a manual installation depending on your OS/GPU. Follow the instructions [here](https://pytorch.org/get-started/locally/#start-locally).
 
 # Results
 
@@ -56,26 +54,30 @@ Release Plan:
 | HRNet | LIP            |               | 55.83 (flip) |
 | OCR   | LIP            |               | 56.48 (flip) |
 
-| Model | Dataset             | best (w/o tta)       | best (w/ tta)         | last (w/o tta)        | last (w/ tta)        |
-| ----- | ------------------- | -------------------- | --------------------- | --------------------- | -------------------- |
-| HRNet | Cityscapes          | 80.30 / 81.05 /      | 80.83 / 81.72 /       | 80.04 / 80.95 /       | 80.79 / 81.77 /      |
-| HRNet | Cityscapes (npatch) | 80.60 / 81.65 /80.88 | 81.25 / 82.26 /       | 80.34 / 81.51 / 81.2  | 81.19/ 82.28 /       |
-| HRNet | PASCAL-Context      | 54.75 /54.36 /54.31  | 54.75 / 54.36 / 54.31 | 54.66 / 54.78 / 54.96 | 54.66 / 54.78/ 54.96 |
-| HRNet | ADE20K              | / /                  | / /                   | / /                   | / /                  |
-| HRNet | COCO Stuff          | / /                  | / /                   | / /                   | / /                  |
-| HRNet | LIP                 | / /                  | / /                   | / /                   | / /                  |
+| Model | Dataset        | best (w/o tta)            | best (w/ tta)             | last (w/o tta)            | last (w/ tta)             |
+| ----- | -------------- | ------------------------- | ------------------------- | ------------------------- | ------------------------- |
+| HRNet | Cityscapes     | 81.24 / **82.06** / 81.86 | 82.03 / **82.88** / 82.77 | 82.01 / **82.06** / 81.86 | 82.58 / **82.88** / 82.77 |
+| HRNet | PASCAL-Context | 54.60 / 54.57 / **54.96** | 55.52 / 55.38 / **55.93** | 54.68 / 54.62 / **55.04** | 55.56 / 55.52 / **55.97** |
+| HRNet | ADE20K         | 45.04 / **45.45** / 45.2  | 47.17 / 47.18 / **47.5**  | 45.24 / **45.61** / 44.97 | 47.44 / 47.37 / **47.52** |
+| HRNet | COCO Stuff     | 41.94 / **42.38** / 42.36 | 42.79 / **43.22** / 43.22 | 42.20 / 42.27 / **42.28** | 43.19 / **43.18** / 43.11 |
+| HRNet | LIP            | / /                       | / /                       | / /                       | / /                       |
+
+TODO ADE20K w/o tta auch ohne patchwise?
 
 # Models
 
-1. Download the weights a place them in the `pretrained_weights` folder
-2. Change the
+1. Download the pretrained weights and place them into the `pretrained_weights/` directory.
+   By default, we use PaddleClas weights, as they consistently outperform the standard ImageNet weights.
+2. In `configs/train.yaml`, update the root_weights entry so it points to your `pretrained_weights/` directory.
+3. If you prefer using ImageNet pretrained weights, update the pretrained_on field in the model config file
+   or set it directly via the command line: `model.pretrained_on=ImageNet`
 
 | Model                                             | Download Weights                                                                    | Config File                 |
 | ------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------- |
 | HRNet ([Source][hrnet_seg], [Paper][hrnet_paper]) | [`Source`][hrnet_weights] [`ImageNet`][hrnet_imagenet] [`PaddleClas`][hrnet_paddle] | [`hrnet.yaml`][hrnet_cfg]   |
 | OCR ([Source][hrnet_seg], [Paper][ocr_paper])     | ⇑ Use HRNet weights above ⇑                                                         | [`hrnet_ocr.yaml`][ocr_cfg] |
 
-# Datasets
+# Benchmark Datasets
 
 **Preprocessing Instructions:**
 
@@ -103,8 +105,112 @@ Release Plan:
 | **Cityscapes** ([Source][cs], [Paper][cs_ref])                                | [`Images`][cs_images] [`Labels`][cs_labels]                                                            | [`cityscapes.yaml`][cs_cfg]       | [`preprocess_cityscapes.py`][cs_ps]       | 2.975 / 500      | 19      | 1024 / 2048               |
 | **PASCAL-Context** ([Source1][voc], [Source2][voc_context], [Paper][voc_ref]) | [`Images`][voc_images] [`Labels`][voc_labels]                                                          | [`voc2010_context.yaml`][voc_cfg] | [`preprocess_voc2010_context.py`][voc_ps] | 4.998 / 5.105    | 59      | 71-500 / 142-500          |
 | **ADE20K** ([Source][ade], [Paper][ade_ref])                                  | [`Images+Labels`][ade_data]                                                                            | [`ade20k.yaml`][ade_cfg]          | [`preprocess_ade20k.py `][ade_ps]         | 20.210 / 2.000   | 150     | 96-2100 / 130-2100        |
-| **COCO Stuff** ([Source][coco], [Paper][coco_ref])                            | [`Images(train)`][coco_train] [`Images(val)`][coco_val] [`Labels`][coco_labels]                        | [`coco_stuff.yaml`][coco_cfg]     | [`preprocess_cocostuff.py`][coco_ps]      | 118.287 / 5.000  | 172     | 51-640 / 59-640           |
+| **COCO Stuff** ([Source][coco], [Paper][coco_ref])                            | [`Images(train)`][coco_train] [`Images(val)`][coco_val] [`Labels`][coco_labels]                        | [`coco_stuff.yaml`][coco_cfg]     | [`preprocess_cocostuff.py`][coco_ps]      | 118.287 / 5.000  | 171     | 51-640 / 59-640           |
 | **LIP** ([Source][lip], [Paper][lip_ref])                                     | [`Images`][lip_images] (trainVal_Images.zip) [`Labels`][lip_labels] (TrainVal_parsing_annotations.zip) | [`lip.yaml`][lip_cfg]             | [`preprocess_lip.py`][lip_ps]             | 30.462 / 10.000  | 19      | 36-640 / 21-640           |
+
+**Training:**
+
+```bash
+python src/semantic_segmentation/train.py experiment=ade20k/baseline
+python src/semantic_segmentation/train.py experiment=cityscapes/baseline
+python src/semantic_segmentation/train.py experiment=coco_stuff/baseline
+python src/semantic_segmentation/train.py experiment=lib/baseline
+python src/semantic_segmentation/train.py experiment=voc2010_context/baseline
+```
+
+# Custom Datasets and Training
+
+1. Create a dataset configuration
+   - copy `config/dataset/_template_.yaml`, place it in the `config/dataset/` folder and give it a unique name.
+   - Fill in the template. For a detailed explanation, see the [dataset config documentation](https://github.com/MIC-DKFZ/ViData?tab=readme-ov-file#config-template) or check the examples in `config/dataset/`.
+     - Specify the `Images` and `Labels` layer information (keep the layer names unchanged).
+     - Define the splits adjusting paths and filename patterns, or providing a custom split file.
+2. Create an experiment configuration
+   - copy `config/experiment/_template_.yaml`, place it in the `config/experiment/` folder and give it a unique name.
+   - Fill in the template, using the examples in `config/experiment/` as reference.
+     - Select your dataset (the one you created under `config/dataset/`).
+     - Set the target size and choose an augmentation policy.
+     - All remaining fields are optional and can override default hyperparameters.
+3. (Optional) adopt the `output_dir` in `configs/train.yaml`
+4. Train a model
+   ```
+   src/semantic_segmentation/train.py experiment=my_experiment
+   ```
+5. Your results and checkpoints will be stored in `output_dir/Dataset_Name/Model_Name/Experiment_ID/Run_ID`
+
+# Logging and Checkpointing
+
+Results and Checkpoints will be stored under `output_dir/Dataset_Name/Model_Name/Experiment_ID/Run_ID` and a typical run directory contains the following structure::
+
+```yaml
+logs/Cityscapes/hrnet/experiment_cityscapes.baseline__epochs_300__lr_0.04/2025-12-10_15-32-48_TTXAfd9y
+    ├── .hydra                             # Hydra configuration
+    │     ├── config.yaml                       # Final composed config for this run
+    │     ├── hydra.yaml                        # Hydra-specific configuration
+    │     └── overrides.yaml                    # List of overrides used for this run
+    │
+    ├── checkpoints                       # Model checkpoints
+    │     ├── best_epoch200_IoU_epoch_0.79.ckpt # Checkpoint with the best validation metric
+    │     └── last_epoch299_IoU_epoch_0.78.ckpt # Checkpoint from the final training epoch
+    │
+    ├── eval_2025-12-11_15-15-20_7uFjCvpS       # Optional evaluation run
+    │     ├── eval.log                          # Evaluation log file
+    │     ├── events.out.tfevents....           # TensorBoard log
+    │     ├── hparams.yaml
+    │     ├── metric_log_test.jsonl             # Logged test metrics
+    │     └── test_results.csv                  # Metrics per input file
+    ├── eval_...                          # Additional evaluation runs
+    │     └── ...
+    │
+    ├── events.out.tfevents....           # TensorBoard log
+    ├── hparams.yaml                      # Hyperparameters for this training run
+    ├── metric_log_val.jsonl              # Validation metrics logged each epoch
+    └── train.log                         # Training log file
+```
+
+To view the Tensorboard logs run:
+
+```bash
+tensorboard --logdir=<ckpt/dir>
+```
+
+# Evaluation and Inference
+
+Output directories follow the structure:
+
+```yaml
+ckpt_dir = output_dir/Dataset_Name/Model_Name/Experiment_ID/Run_ID
+# Example
+ckpt_dir = logs/Cityscapes/hrnet/experiment_cityscapes.baseline__epochs_300__lr_0.04/2025-12-10_15-32-48_TTXAfd9y
+```
+
+**Evaluation**\
+You can run evaluation by passing these checkpoint directories (replace ckpt/dir with the full path to the output directory of your training):
+
+```bash
+python src/semantic_segmentation/eval.py ckpt_dir=<ckpt/dir>
+# Specify which checkpoint to use
+python src/semantic_segmentation/eval.py ckpt_dir=<ckpt/dir> inference.ckpt_type=last
+python src/semantic_segmentation/eval.py ckpt_dir=<ckpt/dir> inference.ckpt_type=best
+# Disable TTA and patch wise inference
+python src/semantic_segmentation/eval.py ckpt_dir=<ckpt/dir> inference.use_patch_inference=False
+python src/semantic_segmentation/eval.py ckpt_dir=<ckpt/dir> inference.use_tta=True
+```
+
+**Inference**\
+Prediction works similarly, but additionally requires specifying an input directory and an output directory:
+
+```bash
+python src/semantic_segmentation/predict.py ckpt_dir=<ckpt/dir> -i <input/dir> -o <output/dir>
+# Specify which checkpoint to use
+python src/semantic_segmentation/predict.py ckpt_dir=<ckpt/dir> -i <input/dir> -o <output/dir> inference.ckpt_type=last
+python src/semantic_segmentation/predict.py ckpt_dir=<ckpt/dir> -i <input/dir> -o <output/dir> inference.ckpt_type=best # Default
+# Disable/Enable TTA and patch wise inference
+python src/semantic_segmentation/predict.py ckpt_dir=<ckpt/dir> -i <input/dir> -o <output/dir> inference.use_patch_inference=False
+python src/semantic_segmentation/predict.py ckpt_dir=<ckpt/dir> -i <input/dir> -o <output/dir> inference.use_patch_inference=True # Default
+python src/semantic_segmentation/predict.py ckpt_dir=<ckpt/dir> -i <input/dir> -o <output/dir> inference.use_tta=True
+python src/semantic_segmentation/predict.py ckpt_dir=<ckpt/dir> -i <input/dir> -o <output/dir> inference.use_tta=False # Default
+```
 
 # Acknowledgements
 

@@ -8,5 +8,5 @@ settings:
   #save_last: True
   save_best: False
   #save_best: True
-  test_after_fit: False
+  test_after_fit: True
   reduce_after_fit: True

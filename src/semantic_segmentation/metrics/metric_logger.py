@@ -1,7 +1,6 @@
 import json
 from pathlib import Path
 
-from hydra.core.hydra_config import HydraConfig
 from lightning import LightningModule
 from torch import Tensor
 from torchmetrics import Metric
@@ -124,6 +123,7 @@ class MetricLogger:
             for k, v in metric_rest.items():
                 output[k] = v
 
-            out_dir = Path(HydraConfig.get().runtime.output_dir) / f"{file_name}.jsonl"
+            # out_dir = Path(HydraConfig.get().runtime.output_dir) / f"{file_name}.jsonl"
+            out_dir = Path(self.lightning_module.trainer.logger.save_dir) / f"{file_name}.jsonl"
             with out_dir.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(output, ensure_ascii=False) + "\n")

@@ -14,6 +14,32 @@ REMAINED_CLASS_IDS = [
 ]  # Class ids are already reduced by 1 and between 0-181 and 255 already ignore index
 label_mapping = {old: new for new, old in enumerate(REMAINED_CLASS_IDS)}
 
+# fmt: off
+CLASSES=['person', 'bicycle', 'car', 'motorcycle', 'airplane', 'bus', 'train', 'truck', 'boat',
+         'traffic light', 'fire hydrant', 'stop sign', 'parking meter', 'bench', 'bird', 'cat',
+         'dog', 'horse', 'sheep', 'cow', 'elephant', 'bear', 'zebra', 'giraffe', 'backpack',
+         'umbrella', 'handbag', 'tie', 'suitcase', 'frisbee', 'skis', 'snowboard', 'sports ball',
+         'kite', 'baseball bat', 'baseball glove', 'skateboard', 'surfboard', 'tennis racket',
+         'bottle', 'wine glass', 'cup', 'fork', 'knife', 'spoon', 'bowl', 'banana', 'apple',
+         'sandwich', 'orange', 'broccoli', 'carrot', 'hot dog', 'pizza', 'donut', 'cake', 'chair',
+         'couch', 'potted plant', 'bed', 'dining table', 'toilet', 'tv', 'laptop', 'mouse',
+         'remote', 'keyboard', 'cell phone', 'microwave', 'oven', 'toaster', 'sink',
+         'refrigerator', 'book', 'clock', 'vase', 'scissors', 'teddy bear', 'hair drier',
+         'toothbrush', 'banner', 'blanket', 'branch', 'bridge', 'building-other', 'bush',
+         'cabinet', 'cage', 'cardboard', 'carpet', 'ceiling-other', 'ceiling-tile', 'cloth',
+         'clothes', 'clouds', 'counter', 'cupboard', 'curtain', 'desk-stuff', 'dirt', 'door-stuff',
+         'fence', 'floor-marble', 'floor-other', 'floor-stone', 'floor-tile', 'floor-wood',
+         'flower', 'fog', 'food-other', 'fruit', 'furniture-other', 'grass', 'gravel',
+         'ground-other', 'hill', 'house', 'leaves', 'light', 'mat', 'metal', 'mirror-stuff', 'moss',
+         'mountain', 'mud', 'napkin', 'net', 'paper', 'pavement', 'pillow', 'plant-other',
+         'plastic', 'platform', 'playingfield', 'railing', 'railroad', 'river', 'road', 'rock',
+         'roof', 'rug', 'salad', 'sand', 'sea', 'shelf', 'sky-other', 'skyscraper', 'snow',
+         'solid-other', 'stairs', 'stone', 'straw', 'structural-other', 'table', 'tent',
+         'textile-other', 'towel', 'tree', 'vegetable', 'wall-brick', 'wall-concrete', 'wall-other',
+         'wall-panel', 'wall-stone', 'wall-tile', 'wall-wood', 'water-other', 'waterdrops',
+         'window-blind', 'window-other', 'wood']
+# fmt: on
+
 
 def process_label(file_in: str, file_out: str) -> None:
     """Process a single file."""
@@ -32,6 +58,10 @@ def preprocess_coco(input_dir, output_dir, num_processes):
 
     len_train = 118287
     len_val = 5000
+
+    with open(output_dir / "labels.txt", "w") as f:
+        for idx, name in enumerate(CLASSES):
+            f.write(f"{idx}: {name}\n")
 
     # --- 1. Process Images --- #
     print(f"Preprocessed {ds_name} images will be stored in: {output_dir / 'images'}")

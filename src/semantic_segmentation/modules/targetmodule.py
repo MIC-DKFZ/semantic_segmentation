@@ -6,7 +6,6 @@ import hydra
 import numpy as np
 import pandas as pd
 import torch
-from hydra.core.hydra_config import HydraConfig
 from lightning import LightningModule
 from numpy.typing import ArrayLike
 from omegaconf import DictConfig
@@ -135,7 +134,7 @@ class TargetModule(LightningModule):
         """Forward pass through the model."""
         y = self.model(x)
         if not isinstance(y, dict):
-            y = {"out", y}
+            y = {"out": y}
         return y
 
     def forward_tta(
@@ -288,7 +287,7 @@ class TargetModule(LightningModule):
                     # 5.3.2 Do inference without TTA
                     pred_patch = self.forward(patch)
                 del patch
-                pred_patch = first_from_dict(pred_patch)
+                pred_patch = first_from_dict(pred_patch).detach()
                 aggregator.append(pred_patch, bbox)
                 del pred_patch
             # 5.3 Aggregate Patch Prediction
@@ -379,9 +378,9 @@ class TargetModule(LightningModule):
                         v_flip=self.inference_cfg.get("v_flip", False),
                     )
                 else:
-                    pred_patch = self(patch)
+                    pred_patch = self.forward(patch)
 
-                pred_patch = first_from_dict(pred_patch)
+                pred_patch = first_from_dict(pred_patch).detach()
 
                 aggregator.append(pred_patch, bbox)
             pred = {"out": aggregator.get_output(inplace=True).unsqueeze(0)}
@@ -555,7 +554,8 @@ class TargetModule(LightningModule):
         """Handle test-specific end-of-epoch logic."""
         self._base_on_epoch_end(self.metric_test)
 
-        out_dir = Path(HydraConfig.get().runtime.output_dir)
+        # out_dir = Path(HydraConfig.get().runtime.output_dir)
+        out_dir = Path(self.trainer.logger.save_dir)
 
         metric_dict = {
             k.replace("metric_test/", ""): v.item()

@@ -32,6 +32,8 @@ def convert_value(s: str, cast_bools: bool = True) -> Any:
 if __name__ == "__main__":
     root = Path("/home/l727r/Documents/cluster-checkpoints/logs/ADE20K/hrnet")
     root = Path("/home/l727r/Documents/cluster-checkpoints/logs/PASCAL_VOC2010/hrnet")
+    root = Path("/home/l727r/Documents/cluster-checkpoints/logs/COCO_Stuff/hrnet")
+    root = Path("/home/l727r/Documents/cluster-checkpoints/logs/LIP/hrnet")
 
     eval_logs = list(root.rglob("metric_log_test.jsonl"))
     eval_logs = [file for file in eval_logs if str(file.parent.name).startswith("eval_")]

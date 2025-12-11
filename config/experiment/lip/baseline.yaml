@@ -9,7 +9,7 @@ weight_decay: 0.0005
 batch_size:
   train: 40
   val: 40
-  test: 10
+  test: 4
 
 training:
   num_steps:
@@ -28,7 +28,8 @@ augmentation:
 
 # Inference / TTA
 inference:
-  tta: True
+  use_tta: True
+  use_patch_inference: True
   h_flip: ${augmentation.cfg.hflip} # TTA: Enables/disables horizontal flipping during.
   v_flip: ${augmentation.cfg.vflip} # TTA: Enables/disables vertical flipping during.
   scales: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2.0] # TTA: Use different scales for scaling input images.

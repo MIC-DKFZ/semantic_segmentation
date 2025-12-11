@@ -47,6 +47,12 @@ label_mapping = {
     33: 18,
 }
 
+# fmt: off
+CLASSES = ['road', 'sidewalk', 'building', 'wall', 'fence', 'pole', 'traffic light', 'traffic sign',
+           'vegetation', 'terrain', 'sky', 'person', 'rider', 'car', 'truck', 'bus', 'train',
+           'motorcycle', 'bicycle']
+# fmt: on
+
 
 def process_label(file_in: str, file_out: str) -> None:
     """Process a single file."""
@@ -65,6 +71,10 @@ def preprocess_cityscapes(input_dir, output_dir, num_processes):
 
     len_train = 2975
     len_val = 500
+
+    with open(output_dir / "labels.txt", "w") as f:
+        for idx, name in enumerate(CLASSES):
+            f.write(f"{idx}: {name}\n")
 
     # --- 1. Process Images --- #
     path_train = input_dir / "leftImg8bit_trainvaltest" / "leftImg8bit" / "train"

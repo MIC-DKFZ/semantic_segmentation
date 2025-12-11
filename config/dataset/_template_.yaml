@@ -2,7 +2,7 @@ name: DatasetName
 
 # Define an arbitrary number of layers
 layers:
-  - name: SomeImages # unique layer name
+  Images: # keep this name
     type: image # 'image' for image data and for label data one of: 'semseg' | 'multilabel'
     path: some/path/to/data # directory
     file_type: .png # required extension incl. dot (e.g., .png | .nii.gz | .b2nd)
@@ -11,7 +11,7 @@ layers:
     channels: 3 # number of channels, required for image
     file_stack: False # True if each channel is a separate file: *_0000, *_0001, ...
 
-  - name: SomeLabels
+  Labels: # keep this name
     type: semseg # semseg --> Semantic Segmentation | multilabel --> Multilabel Segmentation
     path: some/path/to/data
     file_type: .png|.nii.gz|.b2nd|...
@@ -30,13 +30,13 @@ splits:
     # 2) list of folds: [{"train": [...], "val": [...]}, {...}, ...]
   # optional: Per-layer overrides for paths/patterns by split.
   train:
-    SomeImages: # empty -> use defaults
-    SomeLabels: # empty -> use defaults
+    Images: # empty -> use defaults
+    Labels: # empty -> use defaults
   val:
-    SomeImages:
+    Images:
       pattern: some_pattern # optional: example override for pattern parameter for layer and split
       path: some/path/to/data # optional: example override for path parameter for layer and split
-    SomeLabels:
+    Labels:
       pattern: some_pattern
       path: some/path/to/data
   test: # empty --> split is not defined

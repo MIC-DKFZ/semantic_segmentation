@@ -4,7 +4,7 @@ defaults:
   - override /loss: wCE
 
 lr: 0.01
-epochs: 480 # * 250 steps --> 120k
+epochs: 400 # * 250 steps --> 100k
 momentum: 0.9
 weight_decay: 0.0005
 batch_size:
@@ -24,8 +24,8 @@ augmentation:
     scale: [0.5, 2.0]
     vflip: False
     hflip: True
-    spatial_intensity: 0.4
-    color_intensity: 0.4
+    spatial_intensity: 0.0
+    color_intensity: 0.2
 
 # Inference / TTA
 inference:

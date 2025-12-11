@@ -6,6 +6,12 @@ from vidata.utils.multiprocess import multiprocess_iter
 
 from semantic_segmentation.datasets.preprocessing.utils import get_file_names, reduce_class_id
 
+# fmt: off
+CLASSES = ['Hat', 'Hair', 'Glove', 'Sunglasses', 'UpperClothes', 'Dress', 'Coat', 'Socks', 'Pants',
+           'Jumpsuits', 'Scarf', 'Skirt', 'Face', 'Left-arm', 'Right-arm', 'Left-leg', 'Right-leg',
+           'Left-shoe', 'Right-shoe']
+# fmt: on
+
 
 def preprocess_lip(input_dir, output_dir, num_processes):
     """Preprocess the cityscapes dataset by remapping the class ids into the 19 class format."""
@@ -15,6 +21,10 @@ def preprocess_lip(input_dir, output_dir, num_processes):
 
     len_train = 30462
     len_val = 10000
+
+    with open(output_dir / "labels.txt", "w") as f:
+        for idx, name in enumerate(CLASSES):
+            f.write(f"{idx}: {name}\n")
 
     # --- 1. Process Images --- #
     print(f"Preprocessed {ds_name} images will be stored in: {output_dir / 'images'}")

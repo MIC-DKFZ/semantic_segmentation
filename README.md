@@ -138,6 +138,26 @@ python src/semantic_segmentation/train.py experiment=voc2010_context/baseline
    ```
 5. Your results and checkpoints will be stored in `output_dir/Dataset_Name/Model_Name/Experiment_ID/Run_ID`
 
+# Configuration Overview
+
+Overview about all available config group options and how to apply them:
+
+| **Config Group** | **Options (YAML files)**                                                                                    |
+| ---------------- | ----------------------------------------------------------------------------------------------------------- |
+| **logger**       | `tensorboard`, `wandb`                                                                                      |
+| **model**        | `hrnet`, `hrnet_ocr`,                                                                                       |
+| **optimizer**    | `SGD`, `ADAM`, `ADAMW`, `MADGRAD`                                                                           |
+| **lr_scheduler** | `PolynomialLR`, `CosineAnnealing`, `CosineAnnealing_step`                                                   |
+| **loss**         | `CE`, `wCE`, `RMI`, `wRMI`                                                                                  |
+| **metric**       | `IoU`, `Dice`                                                                                               |
+| **dataset**      | `cityscapes`, `ade20k`, `coco_stuff`, `lip`, `voc2010_context`,                                             |
+| **experiment**   | `cityscapes/baseline`, `ade20k/baseline`, `coco_stuff/baseline`, `lip/baseline`, `voc2010_context/baseline` |
+| **hydra**        | `default`, `quiet`                                                                                          |
+
+```bash
+python src/semantic_segmentation/train.py model=hrnet_ocr loss=RMI metric=Dice ...
+```
+
 # Logging and Checkpointing
 
 Results and Checkpoints will be stored under `output_dir/Dataset_Name/Model_Name/Experiment_ID/Run_ID` and a typical run directory contains the following structure::

@@ -26,6 +26,8 @@ set_lightning_logging()
 def train(cfg):
     output_dir = Path(hydra.core.hydra_config.HydraConfig.get().runtime.output_dir)
     log.info(f"Output Directory:  {output_dir}")
+    log.info(f"Dataset Name:      {cfg.dataset.name}")
+    log.info(f"Model Name:        {cfg.model.name}")
     log.info(f"Experient ID:      {output_dir.parent.name}")
     log.info(f"Run ID:            {output_dir.name}")
 

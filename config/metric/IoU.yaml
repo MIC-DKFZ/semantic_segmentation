@@ -6,3 +6,4 @@ IoU:
   _target_: semantic_segmentation.metrics.semantic_segmentation.iou.IoU
   num_classes: ${num_classes}
   ignore_bg: ${ignore_bg}
+  per_class: False

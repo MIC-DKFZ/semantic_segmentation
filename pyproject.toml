@@ -39,6 +39,7 @@ dependencies = [
     "napari_data_inspection",
     "patchly",
     "shortuuid",
+    "madgrad",
 ]
 
 

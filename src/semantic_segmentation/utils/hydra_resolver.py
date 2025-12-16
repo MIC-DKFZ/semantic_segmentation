@@ -37,4 +37,4 @@ def uid():
 
 def register_resolvers():
     OmegaConf.register_new_resolver("path_formatter", path_formatter, replace=True)
-    OmegaConf.register_new_resolver("uid", uid, replace=True)
+    OmegaConf.register_new_resolver("uid", uid, replace=True, use_cache=True)

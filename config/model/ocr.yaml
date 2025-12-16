@@ -1,4 +1,4 @@
-name: hrnet_ocr
+name: OCR
 pretrained: True
 pretrained_on: Paddle #ImageNet
 available_weights:

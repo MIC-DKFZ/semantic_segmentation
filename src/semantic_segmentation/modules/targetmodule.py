@@ -407,7 +407,7 @@ class TargetModule(LightningModule):
     def on_test_epoch_start(self) -> None:
         self.inf_engine = InferenceEngine()
 
-        self.test_metric_log: list[dict[str, torch.Tensor]] = []
+        self.test_metric_log: list[dict[str, torch.Tensor]] = []  # tODO DDP conform
         self.test_transform = hydra.utils.instantiate(self.inference_cfg.transform)
         batch_size = self.inference_cfg.batch_size
         if isinstance(batch_size, DictConfig | dict):
@@ -548,7 +548,8 @@ class TargetModule(LightningModule):
         """Handle validation-specific end-of-epoch logic."""
         self._base_on_epoch_end(self.metric_val)
         self.metric_logger.log_best_metric(self.trainer.logged_metrics, self.metric_val_best)
-        self.metric_logger.log_to_file(self.trainer.logged_metrics, file_name="metric_log_val")
+        if self.trainer.is_global_zero:
+            self.metric_logger.log_to_file(self.trainer.logged_metrics, file_name="metric_log_val")
 
     def on_test_epoch_end(self) -> None:
         """Handle test-specific end-of-epoch logic."""

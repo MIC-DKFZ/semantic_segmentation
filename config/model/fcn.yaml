@@ -1,0 +1,6 @@
+name: FCN
+model:
+  _target_: torchvision.models.segmentation.fcn_resnet101
+  num_classes: ${num_classes}
+  progress: True
+  weights_backbone: "DEFAULT"

@@ -123,7 +123,7 @@ class BaseDataModule(LightningDataModule):
 
         num_steps = self.training.get("num_steps").get(split)
         if num_steps is not None:
-            kwargs["num_samples"] = num_steps * self.dataloader_batch_size(split)
+            kwargs["num_samples"] = num_steps * self.effective_batch_size(split)  # [split]
 
         return dataset_cls(
             img_fm, lbl_fm, img_lo, lbl_lo, lbl_tm, *args, transforms=augmentation, **kwargs

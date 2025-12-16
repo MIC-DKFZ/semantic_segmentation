@@ -29,6 +29,7 @@ augmentation:
 
 # Inference / TTA
 inference:
+  ckpt_type: last
   use_tta: True
   use_patch_inference: False
   h_flip: ${augmentation.cfg.hflip} # TTA: Enables/disables horizontal flipping during.

@@ -1,7 +1,3 @@
-<p align="left">
-  <img src="imgs/Logos/HI_Title.png" >
-</p>
-
 # NODES
 
 Task Manager:
@@ -29,18 +25,6 @@ Release Plan:
 
 - inference w/o pretrained weights
 
-# Installation
-
-```bash
-git clone https://github.com/MIC-DKFZ/semantic_segmentation.git
-cd semantic_segmentation
-pip install -e ./
-```
-
-**Note**: PyTorch may require a manual installation depending on your OS/GPU. Follow the instructions [here](https://pytorch.org/get-started/locally/#start-locally).
-
-# Results
-
 | Model | Dataset        | Ref (w/o tta) | Ref (w/ tta) |
 | ----- | -------------- | ------------- | ------------ |
 | HRNet | Cityscapes     | 81.6          |              |
@@ -54,15 +38,82 @@ pip install -e ./
 | HRNet | LIP            |               | 55.83 (flip) |
 | OCR   | LIP            |               | 56.48 (flip) |
 
-| Model | Dataset        | best (w/o tta)            | best (w/ tta)             | last (w/o tta)            | last (w/ tta)             |
-| ----- | -------------- | ------------------------- | ------------------------- | ------------------------- | ------------------------- |
-| HRNet | Cityscapes     | 81.24 / **82.06** / 81.86 | 82.03 / **82.88** / 82.77 | 82.01 / **82.06** / 81.86 | 82.58 / **82.88** / 82.77 |
-| HRNet | PASCAL-Context | 54.60 / 54.57 / **54.96** | 55.52 / 55.38 / **55.93** | 54.68 / 54.62 / **55.04** | 55.56 / 55.52 / **55.97** |
-| HRNet | ADE20K         | 45.04 / **45.45** / 45.2  | 47.17 / 47.18 / **47.5**  | 45.24 / **45.61** / 44.97 | 47.44 / 47.37 / **47.52** |
-| HRNet | COCO Stuff     | 41.94 / **42.38** / 42.36 | 42.79 / **43.22** / 43.22 | 42.20 / 42.27 / **42.28** | 43.19 / **43.18** / 43.11 |
-| HRNet | LIP            | / /                       | / /                       | / /                       | / /                       |
+<p align="left">
+  <img src="imgs/Logos/HI_Title.png" >
+</p>
 
-TODO ADE20K w/o tta auch ohne patchwise?
+> **TL;DR:** An easy-to-use, Hydra-based framework for reproducible semantic segmentation with state-of-the-art models and benchmark-ready training, evaluation, and inference pipelines.
+
+This repository provides a modular and reproducible framework for semantic segmentation, with an emphasis on benchmark-quality training, evaluation, and comparison across multiple datasets.
+It is designed to be usable out of the box, while remaining fully transparent and configurable, enabling experiments to be reproduced, extended, and adapted with minimal effort.
+The framework follows a configuration-driven design, allowing seamless integration of additional models, datasets, optimizers, learning rate schedulers, loss functions, metrics, and data augmentation pipelines.
+
+Model architectures such as the **High-Resolution Network (HRNet)**, **Object Contextual Representation (OCR)**, **FCN** and **DeepLabv3** are supported.
+Several widely used semantic segmentation benchmarks, including **Cityscapes**, **PASCAL-Context**, **ADE20K**, **COCO-Stuff**, and **LIP**, are fully integrated, with preprocessing scripts, reference configurations, and reproducible baseline results provided.
+New datasets and experiments can be added easily via configuration templates.
+
+This repository builds on a set of widely used and well-maintained libraries for deep learning and experiment management:
+
+- **[PyTorch](https://pytorch.org/)**: he core deep learning framework used for model implementation and training.
+- **[Lightning](https://www.pytorchlightning.ai/):** A high-level framework that structures training code and enables scalable, device-agnostic, and distributed training with minimal boilerplate,
+- **[Hydra](https://hydra.cc/docs/intro/):** A flexible configuration framework for composing, overriding, and managing experiments via YAML files and the command line.
+- **[Albumentations](https://albumentations.ai):** A fast and expressive library for image-based data augmentation, used here for semantic segmentation pipelines.
+- **[Torchmetrics](https://torchmetrics.readthedocs.io/en/stable/)**: A collection of efficient and distributed-ready evaluation metrics with native integration into PyTorch Lightning.
+
+# Results
+
+| Model | Dataset        | mIoU (w/o tta) | mIoU (w/ tta) | Experiment Config                                                             |
+| ----- | -------------- | -------------- | ------------- | ----------------------------------------------------------------------------- |
+| HRNet | Cityscapes     | 82.06          | 82.88         | [`cityscapes/baseline`](config/experiment/cityscapes/baseline.yaml)           |
+| OCR   | Cityscapes     |                |               | [`cityscapes/baseline`](config/experiment/cityscapes/baseline.yaml)           |
+| HRNet | PASCAL-Context | 55.04          | 55.97         | [`voc2010_context/baseline`](config/experiment/voc2010_context/baseline.yaml) |
+| OCR   | PASCAL-Context | 56.85          | 57.69         | [`voc2010_context/baseline`](config/experiment/voc2010_context/baseline.yaml) |
+| HRNet | ADE20K         | 45.61          | 47.52         | [`ade20k/baseline`](config/experiment/ade20k/baseline.yaml)                   |
+| OCR   | ADE20K         |                |               | [`ade20k/baseline`](config/experiment/ade20k/baseline.yaml)                   |
+| HRNet | COCO Stuff     | 42.38          | 43.22         | [`coco_stuff/baseline`](config/experiment/coco_stuff/baseline.yaml)           |
+| OCR   | COCO Stuff     |                |               | [`coco_stuff/baseline`](config/experiment/coco_stuff/baseline.yaml)           |
+| HRNet | LIP            | 61.16          | ---           | [`lip/baseline`](config/experiment/lip/baseline.yaml)                         |
+| OCR   | LIP            |                | ---           | [`lip/baseline`](config/experiment/lip/baseline.yaml)                         |
+
+All models are initialized with PaddleClas-pretrained HRNet weights. Apart from the pretrained weights and the designated training split of the corresponding dataset, no additional data is used.
+Training is performed using stochastic gradient descent (SGD) with momentum and a polynomial learning rate scheduler.
+All experiments are repeated three times, and the best result is reported.
+Test-time augmentation (TTA) is performed using multi-scale evaluation with scales \[0.5,0.75,1.0,1.25,1.5,1.75,2.0\] and image flipping.
+
+- **Cityscapes:** The initial learning rate is set to 0.01, the weight decay to 0.0005, the patch size to 512 × 1024, and the batch size to 12, with training conducted for 100K iterations using random cropping.
+- **PASCAL-Context:** The initial learning rate is set to 0.004, the weight decay to 0.0001, the patch size to 512 × 512, and the batch size to 16, with training conducted for 50K iterations using direct resizing.
+- **ADE20K:** The initial learning rate is set to 0.004, the weight decay to 0.0001, the patch size to 512 × 512, and the batch size to 16, with training conducted for 150K iterations using short-side resizing followed by random cropping.
+- **COCO Stuff:** The initial learning rate is set to 0.001, the weight decay to 0.0001, the patch size to 520 × 520, and the batch size to 16, with training conducted for 150K iterations using direct resizing.
+- **LIP:** The initial learning rate is set to 0.007, the weight decay to 0.0005, the patch size to 473 × 473, and the batch size to 40, with training conducted for 110K iterations using direct resizing.
+
+<details>
+<summary> Expand for Full Results </summary>
+
+| Model                                                                                                                                        | Dataset        | mIoU (best, w/o tta)      | mIoU (best, w/ tta)       | mIoU (last, w/o tta)      | mIoU (last, w/ tta)        |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ------------------------- | ------------------------- | ------------------------- | -------------------------- |
+| HRNet                                                                                                                                        | Cityscapes     | 81.24 / **82.06** / 81.86 | 82.03 / **82.88** / 82.77 | 82.01 / **82.06** / 81.86 | 82.58 / **82.88** / 82.77  |
+| OCR                                                                                                                                          | Cityscapes     | 82.02 / 81.83 / 81.20     | 82.95 / 82.68 / 82.44     | 82.02 / 81.54 / 80.84     | 83.04 / 83.03 / 82.22      |
+| HRNet                                                                                                                                        | PASCAL-Context | 54.60 / 54.57 / **54.96** | 55.52 / 55.38 / **55.93** | 54.68 / 54.62 / **55.04** | 55.56 / 55.52 / **55.97**  |
+| OCR                                                                                                                                          | PASCAL-Context | **56.76** / 56.2  / 56.33 | **57.69**/ 57.18 / 57.61  | **56.85** / 56.36 / 56.29 | **57.69** / 57.55  / 57.56 |
+| HRNet                                                                                                                                        | ADE20K         | 45.04 / **45.45** / 45.2  | 47.17 / 47.18 / **47.5**  | 45.24 / **45.61** / 44.97 | 47.44 / 47.37 / **47.52**  |
+| OCR                                                                                                                                          | ADE20K         | /  /                      | /  /                      | /  /                      | /  /                       |
+| HRNet                                                                                                                                        | COCO Stuff     | 41.94 / **42.38** / 42.36 | 42.79 / **43.22** / 43.22 | 42.20 / 42.27 / **42.28** | 43.19 / **43.18** / 43.11  |
+| OCR                                                                                                                                          | COCO Stuff     | /  /                      | /   /                     | /  /                      | /  /                       |
+| HRNet                                                                                                                                        | LIP            | **61.16** / 60.76 / 60.79 | --- / --- / ---           | **61.16** / 61.05 / 60.77 | --- / --- / ---            |
+| OCR                                                                                                                                          | LIP            | /  /                      | /   /                     | /  /                      | /  /                       |
+| **Note:** best denotes the checkpoint with the highest validation score during training, while last corresponds to the final training epoch. |                |                           |                           |                           |                            |
+
+</details>
+
+# Installation
+
+```bash
+git clone https://github.com/MIC-DKFZ/semantic_segmentation.git
+cd semantic_segmentation
+pip install -e ./
+```
+
+**Note**: PyTorch may require a manual installation depending on your OS/GPU. Follow the instructions [here](https://pytorch.org/get-started/locally/#start-locally).
 
 # Models
 
@@ -145,7 +196,7 @@ Overview about all available config group options and how to apply them:
 | **Config Group** | **Options (YAML files)**                                                                                    |
 | ---------------- | ----------------------------------------------------------------------------------------------------------- |
 | **logger**       | `tensorboard`, `wandb`                                                                                      |
-| **model**        | `hrnet`, `hrnet_ocr`,                                                                                       |
+| **model**        | `hrnet`, `ocr`, `fcn`, `deeplabv3`                                                                          |
 | **optimizer**    | `SGD`, `ADAM`, `ADAMW`, `MADGRAD`                                                                           |
 | **lr_scheduler** | `PolynomialLR`, `CosineAnnealing`, `CosineAnnealing_step`                                                   |
 | **loss**         | `CE`, `wCE`, `RMI`, `wRMI`                                                                                  |

@@ -1,0 +1,6 @@
+name: DeepLabv3
+model:
+  _target_: torchvision.models.segmentation.deeplabv3_resnet101
+  num_classes: ${num_classes}
+  progress: True
+  weights_backbone: "DEFAULT"

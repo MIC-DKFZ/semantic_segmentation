@@ -34,6 +34,7 @@ if __name__ == "__main__":
     root = Path("/home/l727r/Documents/cluster-checkpoints/logs/PASCAL_VOC2010/hrnet")
     root = Path("/home/l727r/Documents/cluster-checkpoints/logs/COCO_Stuff/hrnet")
     root = Path("/home/l727r/Documents/cluster-checkpoints/logs/LIP/hrnet")
+    root = Path("/home/l727r/Documents/cluster-checkpoints/logs/PASCAL_VOC2010/hrnet_ocr")
 
     eval_logs = list(root.rglob("metric_log_test.jsonl"))
     eval_logs = [file for file in eval_logs if str(file.parent.name).startswith("eval_")]
@@ -48,8 +49,8 @@ if __name__ == "__main__":
         train_overrides = load_yaml(train_dir / ".hydra" / "overrides.yaml")
         overrides = train_overrides + eval_overrides
         ckpt_dict = {
-            "Run": str(train_dir.parent.parent.name),
-            "Train ID": str(train_dir.name),
+            "Train ID": str(eval_dir.parent.parent.name),
+            "Run ID": str(eval_dir.parent.name),
             "Eval ID": str(eval_dir.name).replace("eval_", ""),
         }
         for item in overrides:

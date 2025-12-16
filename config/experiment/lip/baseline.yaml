@@ -19,17 +19,18 @@ training:
 augmentation:
   cfg:
     target_size: [473, 473]
-    policy: resize_short_crop #| resize | resize_short_crop | null
+    policy: resize #| resize | resize_short_crop | null
     scale: [0.5, 2.0]
     vflip: False
-    hflip: True
-    spatial_intensity: 0.4
-    color_intensity: 0.4
+    hflip: False
+    spatial_intensity: 0.0
+    color_intensity: 0.2
 
 # Inference / TTA
 inference:
-  use_tta: True
-  use_patch_inference: True
+  ckpt_type: last
+  use_tta: False
+  use_patch_inference: False
   h_flip: ${augmentation.cfg.hflip} # TTA: Enables/disables horizontal flipping during.
   v_flip: ${augmentation.cfg.vflip} # TTA: Enables/disables vertical flipping during.
   scales: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2.0] # TTA: Use different scales for scaling input images.

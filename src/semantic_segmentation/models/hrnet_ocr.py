@@ -742,8 +742,8 @@ def get_seg_model(cfg: DictConfig) -> nn.Module:
     Returns:
         nn.Module: An instance of the OCRNet model, optionally loaded with pretrained weights.
     """
-    model = OCRNet(cfg.model)
+    model = OCRNet(cfg)
     if cfg.MODEL.PRETRAINED:
-        model.load_weights(cfg.model.MODEL.PRETRAINED_WEIGHTS)
+        model.load_weights(cfg.MODEL.PRETRAINED_WEIGHTS)
 
     return model

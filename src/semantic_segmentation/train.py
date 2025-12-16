@@ -25,13 +25,14 @@ set_lightning_logging()
 @hydra.main(version_base=None, config_path="../../config", config_name="train")
 def train(cfg):
     output_dir = Path(hydra.core.hydra_config.HydraConfig.get().runtime.output_dir)
+    # --- Logging and Path information--- #
     log.info(f"Output Directory:  {output_dir}")
     log.info(f"Dataset Name:      {cfg.dataset.name}")
     log.info(f"Model Name:        {cfg.model.name}")
     log.info(f"Experient ID:      {output_dir.parent.name}")
     log.info(f"Run ID:            {output_dir.name}")
 
-    # --- Logging Config, Torch and GPU information--- #
+    # --- Torch and GPU information--- #
     num_devices = torch.cuda.device_count() if cfg.trainer.devices == -1 else cfg.trainer.devices
     log.info(f"Available GPUs:    {torch.cuda.device_count()} - {torch.cuda.get_device_name()}")
     log.info(f"Selected GPUs:     {num_devices}")

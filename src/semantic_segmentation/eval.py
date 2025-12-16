@@ -55,6 +55,7 @@ def evaluate(cfg):
     cfg, ckpt_file = merge_with_ckpt(
         cfg, cfg.ckpt_dir, cfg.inference.get("ckpt_type", "best"), overrides_cfg
     )
+    log.info(f"Checkpoint File:   {Path(ckpt_file).name}")
 
     # Initialize the datamodule and the model
     datamodule: BaseDataModule = build_datamodule(cfg, ckpt_file)

@@ -28,8 +28,9 @@ augmentation:
 
 # Inference / TTA
 inference:
+  ckpt_type: last
   use_tta: True
-  use_patch_inference: True
+  use_patch_inference: False
   h_flip: ${augmentation.cfg.hflip} # TTA: Enables/disables horizontal flipping during.
   v_flip: ${augmentation.cfg.vflip} # TTA: Enables/disables vertical flipping during.
   scales: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2.0] # TTA: Use different scales for scaling input images.

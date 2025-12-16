@@ -387,15 +387,6 @@ augmentation:
 
 # Acknowledgements
 
-```yaml
-
-
-```
-
-```bash
-
-```
-
 <p align="left">
   <img src="../imgs/Logos/HI_Logo.png" width="150"> &nbsp;&nbsp;&nbsp;&nbsp;
   <img src="../imgs/Logos/DKFZ_Logo.png" width="500">

@@ -1,4 +1,4 @@
-name: hrnet
+name: HRNet
 pretrained: True
 pretrained_on: Paddle #ImageNet
 available_weights:

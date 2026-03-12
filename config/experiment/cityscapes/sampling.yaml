@@ -1,0 +1,7 @@
+#@package _global_
+defaults:
+  - /experiment/cityscapes/baseline
+  - override /loss: CE
+training:
+  sampling: True
+  num_sampling_points: 1000

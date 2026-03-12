@@ -1,0 +1,4 @@
+#@package _global_
+defaults:
+  - /experiment/cityscapes/sampling_RMI
+  - /experiment/cityscapes/baseline_ocr

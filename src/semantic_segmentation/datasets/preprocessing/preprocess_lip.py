@@ -4,10 +4,10 @@ from pathlib import Path
 
 from vidata.utils.multiprocess import multiprocess_iter
 
-from semantic_segmentation.datasets.preprocessing.utils import get_file_names, reduce_class_id
+from semantic_segmentation.datasets.preprocessing.utils import get_file_names
 
 # fmt: off
-CLASSES = ['Hat', 'Hair', 'Glove', 'Sunglasses', 'UpperClothes', 'Dress', 'Coat', 'Socks', 'Pants',
+CLASSES = ['Background','Hat', 'Hair', 'Glove', 'Sunglasses', 'UpperClothes', 'Dress', 'Coat', 'Socks', 'Pants',
            'Jumpsuits', 'Scarf', 'Skirt', 'Face', 'Left-arm', 'Right-arm', 'Left-leg', 'Right-leg',
            'Left-shoe', 'Right-shoe']
 # fmt: on
@@ -18,6 +18,7 @@ def preprocess_lip(input_dir, output_dir, num_processes):
     ds_name = "LIP"
     input_dir = Path(input_dir)
     output_dir = Path(output_dir) / ds_name
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     len_train = 30462
     len_val = 10000
@@ -78,10 +79,11 @@ def preprocess_lip(input_dir, output_dir, num_processes):
     )
     files_in = train_lbl_in + val_lbl_in
     files_out = train_lbl_out + val_lbl_out
-
     multiprocess_iter(
-        reduce_class_id,
-        iterables={"file_in": files_in, "file_out": files_out},
+        shutil.copy,
+        iterables={"src": files_in, "dst": files_out},
+        # reduce_class_id,
+        # iterables={"file_in": files_in, "file_out": files_out},
         p=num_processes,
         desc=f"Processing {ds_name} Labels",
     )

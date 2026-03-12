@@ -68,6 +68,7 @@ def preprocess_cityscapes(input_dir, output_dir, num_processes):
     ds_name = "Cityscapes"
     input_dir = Path(input_dir)
     output_dir = Path(output_dir) / ds_name
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     len_train = 2975
     len_val = 500

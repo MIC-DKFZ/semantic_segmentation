@@ -16,7 +16,7 @@ layers:
     path: ${root_data}/labels/train
     backend: cv2
     file_type: .png
-    classes: 19
+    classes: 20
     ignore_bg: False
     ignore_index: 255
 

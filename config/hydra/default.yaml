@@ -30,5 +30,5 @@ job:
         - settings.save_last # no need
         - settings.reduce_after_fit # no need
         - settings.compile # no need
-        - ckpt_dir
+        - ckpt_path
         - output_dir

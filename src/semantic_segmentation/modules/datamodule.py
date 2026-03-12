@@ -130,9 +130,10 @@ class BaseDataModule(LightningDataModule):
         )
 
     def setup(self, stage: str | None = None, force=False) -> None:
-        dataset_cm = ConfigManager(self.dataset)
-        image_layer = dataset_cm["Images"]
-        label_layer = dataset_cm["Labels"]
+        if stage != "predict":
+            dataset_cm = ConfigManager(self.dataset)
+            image_layer = dataset_cm["Images"]
+            label_layer = dataset_cm["Labels"]
 
         def sampling_cfg():
             return SamplingDataset, {
@@ -185,7 +186,7 @@ class BaseDataModule(LightningDataModule):
 
         # --- Inference --- #
         if stage in (None, "predict"):
-            lcm = LayerConfigManager(layer_config=self.inference.Images, strict=False)
+            lcm = LayerConfigManager(layer_config=self.inference.input, strict=False)
             fm = lcm.file_manager()
             data_lo = lcm.data_loader()
 

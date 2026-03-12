@@ -1,0 +1,6 @@
+#@package _global_
+defaults:
+  - /experiment/ade20k/baseline
+training:
+  sampling: True
+  num_sampling_points: 1000

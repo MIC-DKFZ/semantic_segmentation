@@ -52,6 +52,8 @@ class TargetModule(LightningModule):
         loss: DictConfig,
         metric: DictConfig,
         inference: DictConfig,
+        *args,
+        **kwargs,
     ):
         """Initialize the LightningModule
 
@@ -64,7 +66,6 @@ class TargetModule(LightningModule):
         """
         super().__init__()
         self.save_hyperparameters(logger=False)
-
         self.model = self.build_model(model)
         self.optimizer_cfg = optimizer
         self.scheduler_cfg = lr_scheduler
@@ -563,8 +564,9 @@ class TargetModule(LightningModule):
             for k, v in self.trainer.logged_metrics.items()
             if k.startswith("metric_test/")
         }
-        with (out_dir / "metric_log_test.jsonl").open("a", encoding="utf-8") as f:
-            f.write(json.dumps(metric_dict, ensure_ascii=False) + "\n")
+        if self.trainer.is_global_zero:
+            with (out_dir / "metric_log_test.jsonl").open("a", encoding="utf-8") as f:
+                f.write(json.dumps(metric_dict, ensure_ascii=False) + "\n")
 
-        df = pd.DataFrame(self.test_metric_log)
-        df.to_csv(out_dir / "test_results.csv", index=False)
+            df = pd.DataFrame(self.test_metric_log)
+            df.to_csv(out_dir / "test_results.csv", index=False)

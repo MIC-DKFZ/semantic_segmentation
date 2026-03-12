@@ -23,11 +23,16 @@ def get_overrides():
     return OmegaConf.from_dotlist(overrides_cl)
 
 
-def merge_with_ckpt(cfg, ckpt_dir, ckpt_type, overrides, verbose=True):
+def merge_with_ckpt(cfg, ckpt_dir, ckpt_type, overrides, verbose=False):
 
     ckpt_file = list(Path(ckpt_dir).joinpath("checkpoints").glob(f"{ckpt_type}_*"))
-    if not ckpt_file:
+    if len(ckpt_file) == 0:
         raise FileNotFoundError("No checkpoint file found.")
+    elif len(ckpt_file) > 1:
+        raise RuntimeError(
+            f"Expected exactly one checkpoint file for '{ckpt_type}', found {len(ckpt_file)}: "
+            f"{[str(p) for p in ckpt_file]}"
+        )
     ckpt_file = ckpt_file[0]
     if verbose:
         log.info(f"Loading checkpoint from {ckpt_file}")
@@ -44,7 +49,8 @@ def merge_with_ckpt(cfg, ckpt_dir, ckpt_type, overrides, verbose=True):
 @hydra.main(version_base=None, config_path="../../config", config_name="eval")
 def evaluate(cfg):
     # Get the used checkpoint file
-    assert cfg.ckpt_dir
+    if not cfg.ckpt_dir:
+        raise ValueError("Checkpoint directory is required. Set `ckpt_dir=<path>`.")
     output_dir = Path(hydra.core.hydra_config.HydraConfig.get().runtime.output_dir)
     log.info(f"Output Directory:  {output_dir}")
     log.info(f"Experient ID:      {output_dir.parent.parent.name}")
@@ -59,6 +65,7 @@ def evaluate(cfg):
 
     # Initialize the datamodule and the model
     datamodule: BaseDataModule = build_datamodule(cfg, ckpt_file)
+
     model: TargetModule = build_targetmodule(cfg, ckpt_file)
 
     if cfg.settings.compile:

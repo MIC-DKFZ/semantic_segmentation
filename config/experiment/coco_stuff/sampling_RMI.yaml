@@ -1,0 +1,7 @@
+#@package _global_
+defaults:
+  - /experiment/coco_stuff/baseline
+  - override /loss: RMI
+training:
+  sampling: True
+  num_sampling_points: 100

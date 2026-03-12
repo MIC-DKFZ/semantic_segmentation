@@ -50,6 +50,7 @@ def preprocess_ade20k(input_dir, output_dir, num_processes):
     ds_name = "ADE20K"
     input_dir = Path(input_dir)
     output_dir = Path(output_dir) / ds_name
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     len_train = 20210
     len_val = 2000

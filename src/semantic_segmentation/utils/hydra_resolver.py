@@ -35,6 +35,11 @@ def uid():
     return ts_uid
 
 
+def opt(path, default=None, _root_=None):
+    return OmegaConf.select(_root_, path, default=default)
+
+
 def register_resolvers():
     OmegaConf.register_new_resolver("path_formatter", path_formatter, replace=True)
     OmegaConf.register_new_resolver("uid", uid, replace=True, use_cache=True)
+    OmegaConf.register_new_resolver("opt", opt, replace=True)

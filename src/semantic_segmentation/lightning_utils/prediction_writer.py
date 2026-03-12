@@ -14,15 +14,12 @@ class PredictionWriter(BasePredictionWriter):
 
     def __init__(
         self,
-        output_dir: Path | str,
         file_manager: FileManager,
         label_writer: BaseWriter,
         task_manager: TaskManager,
         write_interval: str = "batch",
     ) -> None:
         super().__init__(write_interval)
-        self.output_dir = Path(output_dir)
-        self.output_dir.mkdir(parents=True, exist_ok=True)
 
         self.label_wr = label_writer
         self.file_manager = file_manager
@@ -44,4 +41,5 @@ class PredictionWriter(BasePredictionWriter):
             pred = pred.detach().cpu()
             pred = self.task_manager.reduce(pred)
             output_file = self.file_manager.path_from_name(m["file_name"])
+            Path(output_file).parent.mkdir(parents=True, exist_ok=True)
             self.label_wr(np.array(pred).astype(np.uint8), output_file)

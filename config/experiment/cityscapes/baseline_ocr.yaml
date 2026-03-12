@@ -1,0 +1,10 @@
+#@package _global_
+defaults:
+  - /experiment/cityscapes/baseline
+  - override /model: ocr
+
+epochs: 160 # * 250 steps --> 100k
+batch_size:
+  train: 16
+  val: 16
+  test: 4

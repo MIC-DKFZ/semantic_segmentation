@@ -1,0 +1,4 @@
+#@package _global_
+defaults:
+  - /experiment/cityscapes/baseline
+  - override /loss: wRMI

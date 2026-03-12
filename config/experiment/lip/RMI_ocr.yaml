@@ -1,0 +1,4 @@
+#@package _global_
+defaults:
+  - /experiment/lip/RMI
+  - /experiment/lip/baseline_ocr

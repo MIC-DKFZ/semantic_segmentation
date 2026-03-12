@@ -1,0 +1,6 @@
+#@package _global_
+defaults:
+  - /experiment/coco_stuff/baseline
+training:
+  sampling: True
+  num_sampling_points: 100

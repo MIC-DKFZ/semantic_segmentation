@@ -1,0 +1,4 @@
+#@package _global_
+defaults:
+  - /experiment/coco_stuff/sampling
+  - /experiment/coco_stuff/baseline_ocr

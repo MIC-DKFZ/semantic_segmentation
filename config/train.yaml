@@ -37,6 +37,7 @@ batch_size:
   test: 8
 num_workers: 10
 tag: ""
+pretrained: True
 
 # Some Paths
 output_dir: ${hydra:runtime.cwd}/logs
@@ -74,14 +75,24 @@ inference:
   v_flip: ${augmentation.cfg.vflip} # TTA: Enables/disables vertical flipping during.
   scales: [0.5, 1.0, 1.5] # TTA: Use different scales for scaling input images.
   # File Handlgin
-  Images: ${dataset.layers.Images}
-  Labels: ${dataset.layers.Labels}
+  input:
+    type: ${opt:dataset.layers.Images.type}
+    file_type: ${opt:dataset.layers.Images.file_type}
+    backend: ${opt:dataset.layers.Images.backend}
+    channels: ${opt:dataset.layers.Images.channels}
+    file_stack: ${opt:dataset.layers.Images.file_stack}
+  output:
+    type: ${opt:dataset.layers.Labels.type}
+    file_type: ${opt:dataset.layers.Labels.file_type}
+    backend: ${opt:dataset.layers.Labels.backend}
+    classes: ${opt:dataset.layers.Labels.classes}
+    ignore_bg: ${opt:dataset.layers.Labels.ignore_bg}
+    ignore_index: ${opt:dataset.layers.Labels.ignore_index}
 
 # Effective dataset parameters (pulled from data.group)
 num_classes: ${dataset.layers.Labels.classes}
 ignore_bg: ${dataset.layers.Labels.ignore_bg}
 ignore_index: ${dataset.layers.Labels.ignore_index}
-
 # These will be updated during runtime
 steps:
 num_devices:

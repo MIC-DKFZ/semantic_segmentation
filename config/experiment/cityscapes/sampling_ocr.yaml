@@ -1,0 +1,4 @@
+#@package _global_
+defaults:
+  - /experiment/cityscapes/sampling
+  - /experiment/cityscapes/baseline_ocr

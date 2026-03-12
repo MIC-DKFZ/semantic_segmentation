@@ -34,7 +34,17 @@ if __name__ == "__main__":
     root = Path("/home/l727r/Documents/cluster-checkpoints/logs/PASCAL_VOC2010/hrnet")
     root = Path("/home/l727r/Documents/cluster-checkpoints/logs/COCO_Stuff/hrnet")
     root = Path("/home/l727r/Documents/cluster-checkpoints/logs/LIP/hrnet")
-    root = Path("/home/l727r/Documents/cluster-checkpoints/logs/PASCAL_VOC2010/hrnet_ocr")
+
+    root = Path("/home/l727r/Documents/cluster-checkpoints/logs/PASCAL_VOC2010/HRNet")
+    root = Path("/home/l727r/Documents/cluster-checkpoints/logs/PASCAL_VOC2010/OCR")
+    root = Path("/home/l727r/Documents/cluster-checkpoints/logs/ADE20K/HRNet")
+    # root = Path("/home/l727r/Documents/cluster-checkpoints/logs/ADE20K/OCR")
+    # root = Path("/home/l727r/Documents/cluster-checkpoints/logs/COCO_Stuff/OCR")
+    # root = Path("/home/l727r/Documents/cluster-checkpoints/logs/COCO_Stuff/HRNet")
+    # root = Path("/home/l727r/Documents/cluster-checkpoints/logs/Cityscapes/OCR")
+    # root = Path("/home/l727r/Documents/cluster-checkpoints/logs/Cityscapes/HRNet")
+    # root = Path("/home/l727r/Documents/cluster-checkpoints/logs/LIP/OCR")
+    # root = Path("/home/l727r/Documents/cluster-checkpoints/logs/LIP/HRNet")
 
     eval_logs = list(root.rglob("metric_log_test.jsonl"))
     eval_logs = [file for file in eval_logs if str(file.parent.name).startswith("eval_")]
@@ -44,8 +54,9 @@ if __name__ == "__main__":
         eval_dir = eval_log.parent
         train_dir = eval_dir.parent
         if not (eval_dir / ".hydra" / "overrides.yaml").exists():
-            continue
-        eval_overrides = load_yaml(eval_dir / ".hydra" / "overrides.yaml")
+            eval_overrides = []
+        else:
+            eval_overrides = load_yaml(eval_dir / ".hydra" / "overrides.yaml")
         train_overrides = load_yaml(train_dir / ".hydra" / "overrides.yaml")
         overrides = train_overrides + eval_overrides
         ckpt_dict = {
@@ -91,4 +102,8 @@ if __name__ == "__main__":
     #
     df = pd.DataFrame.from_records(results)
     df.to_csv(root / "results.csv")
+    pd.set_option("display.max_rows", None)
+    pd.set_option("display.max_columns", None)
+    pd.set_option("display.width", None)
+    pd.set_option("display.max_colwidth", None)
     print(df)

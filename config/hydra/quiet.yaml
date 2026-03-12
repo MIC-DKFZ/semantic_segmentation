@@ -1,6 +1,6 @@
 defaults:
-  - override hydra_logging: disabled
-  - override job_logging: disabled
+  - override hydra_logging: disabled #disabled
+  - override job_logging: stdout #:stdout #stdout
 
 run:
   dir: .

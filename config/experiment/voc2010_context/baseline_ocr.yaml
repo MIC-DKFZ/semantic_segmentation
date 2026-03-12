@@ -1,0 +1,17 @@
+#@package _global_
+defaults:
+  - /experiment/voc2010_context/baseline
+  - override /model: ocr
+
+lr: 0.001
+epochs: 240 # * 250 steps --> 50k
+
+augmentation:
+  cfg:
+    target_size: [520, 520]
+    policy: resize #| resize | resize_short_crop | null
+    scale: [0.5, 2.0]
+    vflip: False
+    hflip: True
+    spatial_intensity: 0.0
+    color_intensity: 0.2

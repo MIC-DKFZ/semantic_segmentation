@@ -1,5 +1,20 @@
 # NODES
 
+Problems:
+train -> Full Config
+eval -> Full Config
+predict -> w/o Config
+
+- eval - resolved config --> Problem for data and checkpoints (not needed)
+- predict - not resolved config --> missing keys
+  --> model and dataset have to stand alone
+
+Inference API:
+
+- commandline
+- predict_folder(path) --> write
+- predict_image (array/Tensor) --> Tensor
+
 Task Manager:
 
 - Patching
@@ -60,20 +75,82 @@ This repository builds on a set of widely used and well-maintained libraries for
 - **[Albumentations](https://albumentations.ai):** A fast and expressive library for image-based data augmentation, used here for semantic segmentation pipelines.
 - **[Torchmetrics](https://torchmetrics.readthedocs.io/en/stable/)**: A collection of efficient and distributed-ready evaluation metrics with native integration into PyTorch Lightning.
 
+# Installation
+
+```bash
+git clone https://github.com/MIC-DKFZ/semantic_segmentation.git
+cd semantic_segmentation
+pip install -e ./
+```
+
+**Note**: PyTorch may require a manual installation depending on your OS/GPU. Follow the instructions [here](https://pytorch.org/get-started/locally/#start-locally).
+
 # Results
 
-| Model | Dataset        | mIoU (w/o tta) | mIoU (w/ tta) | Experiment Config                                                             |
-| ----- | -------------- | -------------- | ------------- | ----------------------------------------------------------------------------- |
-| HRNet | Cityscapes     | 82.06          | 82.88         | [`cityscapes/baseline`](config/experiment/cityscapes/baseline.yaml)           |
-| OCR   | Cityscapes     |                |               | [`cityscapes/baseline`](config/experiment/cityscapes/baseline.yaml)           |
-| HRNet | PASCAL-Context | 55.04          | 55.97         | [`voc2010_context/baseline`](config/experiment/voc2010_context/baseline.yaml) |
-| OCR   | PASCAL-Context | 56.85          | 57.69         | [`voc2010_context/baseline`](config/experiment/voc2010_context/baseline.yaml) |
-| HRNet | ADE20K         | 45.61          | 47.52         | [`ade20k/baseline`](config/experiment/ade20k/baseline.yaml)                   |
-| OCR   | ADE20K         |                |               | [`ade20k/baseline`](config/experiment/ade20k/baseline.yaml)                   |
-| HRNet | COCO Stuff     | 42.38          | 43.22         | [`coco_stuff/baseline`](config/experiment/coco_stuff/baseline.yaml)           |
-| OCR   | COCO Stuff     |                |               | [`coco_stuff/baseline`](config/experiment/coco_stuff/baseline.yaml)           |
-| HRNet | LIP            | 61.16          | ---           | [`lip/baseline`](config/experiment/lip/baseline.yaml)                         |
-| OCR   | LIP            |                | ---           | [`lip/baseline`](config/experiment/lip/baseline.yaml)                         |
+### Cityscapes
+
+| Model | Experiment   | mIoU (w/o tta) | mIoU (w/ tta) | Experiment Config                                                                   |
+| ----- | ------------ | -------------- | ------------- | ----------------------------------------------------------------------------------- |
+| HRNet | baseline     | 82.06          | 82.88         | [`cityscapes/baseline`](config/experiment/cityscapes/baseline.yaml)                 |
+| HRNet | sampling     | 82.37          | 82.70         | [`cityscapes/sampling`](config/experiment/cityscapes/sampling.yaml)                 |
+| HRNet | RMI          | 81.97          | 82.96         | [`cityscapes/RMI`](config/experiment/cityscapes/RMI.yaml)                           |
+| HRNet | RMI+sampling | 82.61          | 83.38         | [`cityscapes/sampling_RMI`](config/experiment/cityscapes/sampling_RMI.yaml)         |
+| OCR   | baseline     | 82.14          | 83.30         | [`cityscapes/baseline_ocr`](config/experiment/cityscapes/baseline_ocr.yaml)         |
+| OCR   | sampling     | 82.57          | 83.70         | [`cityscapes/sampling_ocr`](config/experiment/cityscapes/sampling_ocr.yaml)         |
+| OCR   | RMI          | 82.94          | 83.83         | [`cityscapes/RMI_ocr`](config/experiment/cityscapes/RMI_ocr.yaml)                   |
+| OCR   | RMI+sampling | 82.95          | 84.14         | [`cityscapes/sampling_RMI_ocr`](config/experiment/cityscapes/sampling_RMI_ocr.yaml) |
+
+### PASCAL-Context
+
+| Model | Experiment   | mIoU (w/o tta) | mIoU (w/ tta) | Experiment Config                                                                             |
+| ----- | ------------ | -------------- | ------------- | --------------------------------------------------------------------------------------------- |
+| HRNet | baseline     | 55.04          | 55.97         | [`voc2010_context/baseline`](config/experiment/voc2010_context/baseline.yaml)                 |
+| HRNet | sampling     | 55.04          | 55.90         | [`voc2010_context/sampling`](config/experiment/voc2010_context/sampling.yaml)                 |
+| HRNet | RMI          | 54.82          | 55.75         | [`voc2010_context/RMI`](config/experiment/voc2010_context/RMI.yaml)                           |
+| HRNet | RMI+sampling | 54.54          | 55.67         | [`voc2010_context/sampling_RMI`](config/experiment/voc2010_context/sampling_RMI.yaml)         |
+| OCR   | baseline     | 57.24          | 58.38         | [`voc2010_context/baseline_ocr`](config/experiment/voc2010_context/baseline_ocr.yaml)         |
+| OCR   | sampling     | 57.62          | 58.83         | [`voc2010_context/sampling_ocr`](config/experiment/voc2010_context/sampling_ocr.yaml)         |
+| OCR   | RMI          | 57.77          | 59.01         | [`voc2010_context/RMI_ocr`](config/experiment/voc2010_context/RMI_ocr.yaml)                   |
+| OCR   | RMI+sampling | 57.94          | 59.14         | [`voc2010_context/sampling_RMI_ocr`](config/experiment/voc2010_context/sampling_RMI_ocr.yaml) |
+
+### ADE20K
+
+| Model | Experiment   | mIoU (w/o tta) | mIoU (w/ tta) | Experiment Config                                                           |
+| ----- | ------------ | -------------- | ------------- | --------------------------------------------------------------------------- |
+| HRNet | baseline     | 45.61          | 47.52         | [`ade20k/baseline`](config/experiment/ade20k/baseline.yaml)                 |
+| HRNet | sampling     | 46.62          | 48.53         | [`ade20k/sampling`](config/experiment/ade20k/sampling.yaml)                 |
+| HRNet | RMI          | 47.28          | 48.53         | [`ade20k/RMI`](config/experiment/ade20k/RMI.yaml)                           |
+| HRNet | RMI+sampling | 48.22          | 50.17         | [`ade20k/sampling_RMI`](config/experiment/ade20k/sampling_RMI.yaml)         |
+| OCR   | baseline     | 47.81          | 48.76         | [`ade20k/baseline_ocr`](config/experiment/ade20k/baseline_ocr.yaml)         |
+| OCR   | sampling     | 49.28          | 50.99         | [`ade20k/sampling_ocr`](config/experiment/ade20k/sampling_ocr.yaml)         |
+| OCR   | RMI          | 49.14          | 50.45         | [`ade20k/RMI_ocr`](config/experiment/ade20k/RMI_ocr.yaml)                   |
+| OCR   | RMI+sampling | 49.86          | 51.69         | [`ade20k/sampling_RMI_ocr`](config/experiment/ade20k/sampling_RMI_ocr.yaml) |
+
+### COCO Stuff
+
+| Model | Experiment   | mIoU (w/o tta) | mIoU (w/ tta) | Experiment Config                                                                   |
+| ----- | ------------ | -------------- | ------------- | ----------------------------------------------------------------------------------- |
+| HRNet | baseline     | 42.38          | 43.22         | [`coco_stuff/baseline`](config/experiment/coco_stuff/baseline.yaml)                 |
+| HRNet | sampling     | 43.42          | 44.31         | [`coco_stuff/sampling`](config/experiment/coco_stuff/sampling.yaml)                 |
+| HRNet | RMI          | 42.22          | 42.86         | [`coco_stuff/RMI`](config/experiment/coco_stuff/RMI.yaml)                           |
+| HRNet | RMI+sampling | 42.94          | 43.62         | [`coco_stuff/sampling_RMI`](config/experiment/coco_stuff/sampling_RMI.yaml)         |
+| OCR   | baseline     | 44.24          | 45.06         | [`coco_stuff/baseline_ocr`](config/experiment/coco_stuff/baseline_ocr.yaml)         |
+| OCR   | sampling     | 45.39          | 46.11         | [`coco_stuff/sampling_ocr`](config/experiment/coco_stuff/sampling_ocr.yaml)         |
+| OCR   | RMI          | 44.89          | 45.47         | [`coco_stuff/RMI_ocr`](config/experiment/coco_stuff/RMI_ocr.yaml)                   |
+| OCR   | RMI+sampling | 45.85          | 46.51         | [`coco_stuff/sampling_RMI_ocr`](config/experiment/coco_stuff/sampling_RMI_ocr.yaml) |
+
+### LIP
+
+| Model | Experiment   | mIoU (w/o tta) | mIoU (w/ tta) | Experiment Config                                                     |
+| ----- | ------------ | -------------- | ------------- | --------------------------------------------------------------------- |
+| HRNet | baseline     | 56.05          | ---           | [`lip/baseline`](config/experiment/lip/baseline.yaml)                 |
+| HRNet | sampling     | 56.05          | ---           | [`lip/sampling`](config/experiment/lip/sampling.yaml)                 |
+| HRNet | RMI          | 58.29          | ---           | [`lip/RMI`](config/experiment/lip/RMI.yaml)                           |
+| HRNet | RMI+sampling | 57.95          | ---           | [`lip/sampling_RMI`](config/experiment/lip/sampling_RMI.yaml)         |
+| OCR   | baseline     | 56.35          | ---           | [`lip/baseline_ocr`](config/experiment/lip/baseline_ocr.yaml)         |
+| OCR   | sampling     | 56.25          | ---           | [`lip/sampling_ocr`](config/experiment/lip/sampling_ocr.yaml)         |
+| OCR   | RMI          | 58.53          | ---           | [`lip/RMI_ocr`](config/experiment/lip/RMI_ocr.yaml)                   |
+| OCR   | RMI+sampling | 58.35          | ---           | [`lip/sampling_RMI_ocr`](config/experiment/lip/sampling_RMI_ocr.yaml) |
 
 All models are initialized with PaddleClas-pretrained HRNet weights. Apart from the pretrained weights and the designated training split of the corresponding dataset, no additional data is used.
 Training is performed using stochastic gradient descent (SGD) with momentum and a polynomial learning rate scheduler.
@@ -89,31 +166,59 @@ Test-time augmentation (TTA) is performed using multi-scale evaluation with scal
 <details>
 <summary> Expand for Full Results </summary>
 
-| Model                                                                                                                                        | Dataset        | mIoU (best, w/o tta)      | mIoU (best, w/ tta)       | mIoU (last, w/o tta)      | mIoU (last, w/ tta)        |
-| -------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ------------------------- | ------------------------- | ------------------------- | -------------------------- |
-| HRNet                                                                                                                                        | Cityscapes     | 81.24 / **82.06** / 81.86 | 82.03 / **82.88** / 82.77 | 82.01 / **82.06** / 81.86 | 82.58 / **82.88** / 82.77  |
-| OCR                                                                                                                                          | Cityscapes     | 82.02 / 81.83 / 81.20     | 82.95 / 82.68 / 82.44     | 82.02 / 81.54 / 80.84     | 83.04 / 83.03 / 82.22      |
-| HRNet                                                                                                                                        | PASCAL-Context | 54.60 / 54.57 / **54.96** | 55.52 / 55.38 / **55.93** | 54.68 / 54.62 / **55.04** | 55.56 / 55.52 / **55.97**  |
-| OCR                                                                                                                                          | PASCAL-Context | **56.76** / 56.2  / 56.33 | **57.69**/ 57.18 / 57.61  | **56.85** / 56.36 / 56.29 | **57.69** / 57.55  / 57.56 |
-| HRNet                                                                                                                                        | ADE20K         | 45.04 / **45.45** / 45.2  | 47.17 / 47.18 / **47.5**  | 45.24 / **45.61** / 44.97 | 47.44 / 47.37 / **47.52**  |
-| OCR                                                                                                                                          | ADE20K         | /  /                      | /  /                      | /  /                      | /  /                       |
-| HRNet                                                                                                                                        | COCO Stuff     | 41.94 / **42.38** / 42.36 | 42.79 / **43.22** / 43.22 | 42.20 / 42.27 / **42.28** | 43.19 / **43.18** / 43.11  |
-| OCR                                                                                                                                          | COCO Stuff     | /  /                      | /   /                     | /  /                      | /  /                       |
-| HRNet                                                                                                                                        | LIP            | **61.16** / 60.76 / 60.79 | --- / --- / ---           | **61.16** / 61.05 / 60.77 | --- / --- / ---            |
-| OCR                                                                                                                                          | LIP            | /  /                      | /   /                     | /  /                      | /  /                       |
-| **Note:** best denotes the checkpoint with the highest validation score during training, while last corresponds to the final training epoch. |                |                           |                           |                           |                            |
+| Model | Dataset        | experiment   | mIoU (best, w/o tta)      | mIoU (best, w/ tta)       | mIoU (last, w/o tta)      | mIoU (last, w/ tta)        |
+| ----- | -------------- | ------------ | ------------------------- | ------------------------- | ------------------------- | -------------------------- |
+| HRNet | Cityscapes     | baseline     | 81.24 / **82.06** / 81.86 | 82.03 / **82.88** / 82.77 | 82.01 / **82.06** / 81.86 | 82.58 / **82.88** / 82.77  |
+| HRNet | Cityscapes     | sampling     | 81.96 / **82.37** / 82.00 | **82.70** / 82.66 / 82.50 | 82.16 / **82.37** / 81.90 | 82.61 / **82.66** / 82.23  |
+| HRNet | Cityscapes     | RMI          | 81.57 / **81.92** / 81.67 | **82.86** / 82.85 / 82.56 | 81.74 / **81.97** / 81.68 | **82.96** / 82.88 / 82.6   |
+| HRNet | Cityscapes     | RMI+sampling | 81.84 / 80.73 / **81.89** | **83.15** / 81.71 / 82.52 | 82.01 / 81.63 / **82.61** | **83.38** / 82.92 / 83.20  |
+| OCR   | Cityscapes     | baseline     | 81.65 / **81.88** / 81.75 | **83.13** / 83.07 / 82.98 | 81.65 / **82.14** / 82.09 | 83.13 / **83.3** / 83.18   |
+| OCR   | Cityscapes     | sampling     | 82.37 / 81.63 / **82.42** | 83.39 / 82.96 / **83.70** | 82.25 / 82.43 / **82.57** | 83.48 / 83.49 / **83.63**  |
+| OCR   | Cityscapes     | RMI          | **82.56** / 82.27 / 82.46 | **83.78** / 83.52 / 83.50 | 82.84 / **82.94** / 82.55 | 83.80 / **83.83** / 83.70  |
+| OCR   | Cityscapes     | RMI+sampling | 82.79 / **82.95** / 82.52 | **84.07** / 83.95 / 83.89 | 82.95 / **82.95** / 82.52 | **84.14** / 83.87 / 83.89  |
+| HRNet | PASCAL-Context | baseline     | 54.60 / 54.57 / **54.96** | 55.52 / 55.38 / **55.93** | 54.68 / 54.62 / **55.04** | 55.56 / 55.52 / **55.97**  |
+| HRNet | PASCAL-Context | sampling     | 54.59 / **55.04** / 54.68 | 55.61 / **55.90** / 55.45 | 54.67 / **54.92** / 54.64 | 55.72 / **55.79** / 55.42  |
+| HRNet | PASCAL-Context | RMI          | 54.46 / 54.40 / 54.33     | 55.27 / 55.49 / 55.21     | 54.73 / 54.50 / 54.82     | **55.75** / 55.61 / 55.65  |
+| HRNet | PASCAL-Context | RMI+sampling | **54.54** / 53.89 / 54.52 | 55.28 / 54.97 / **55.67** | **54.50** / 54.23 / 54.49 | 55.24 / 55.18 / **55.30**  |
+| OCR   | PASCAL-Context | baseline     | 57.21 / 56.27 / **57.21** | 58.33 / 57.53 / **58.35** | 57.21 / 56.63 / **57.24** | 58.33 / 57.91 / **58.38**  |
+| OCR   | PASCAL-Context | sampling     | 57.27 / **57.62** / 57.38 | 58.21 / **58.77** / 58.37 | 57.41 / **57.54** / 57.41 | 58.35 / 58.39 / **58.83**  |
+| OCR   | PASCAL-Context | RMI          | 57.41 / **57.57** / 57.25 | 58.68 / **58.88** / 57.86 | **57.77** / 57.54 / 57.66 | **59.01** / 58.96 / 58.70  |
+| OCR   | PASCAL-Context | RMI+sampling | **57.94** / 57.63 / 57.35 | **59.14** / 58.62 / 58.78 | **57.71** / 57.64 / 56.74 | **59.10** / 58.79 / 58.53  |
+| HRNet | ADE20K         | baseline     | 45.04 / **45.45** / 45.2  | 47.17 / 47.18 / **47.5**  | 45.24 / **45.61** / 44.97 | 47.44 / 47.37 / **47.52**  |
+| HRNet | ADE20K         | sampling     | 46.30 / 46.12 / **46.36** | 48.34 / **48.53** / 48.01 | 46.24 / 46.04 / **46.62** | 48.16 / **48.43** / 48.17  |
+| HRNet | ADE20K         | RMI          | 46.36 / 46.80 / **46.86** | 47.95 / **48.21** / 48.07 | 46.54 / 46.96 / **47.28** | **48.53** / 48.06 / 48.37  |
+| HRNet | ADE20K         | RMI+sampling | 47.86 / **48.06** / 47.46 | 49.87 / **50.20** / 49.55 | 48.00 / **48.22** / 47.39 | **50.17** / 50.06 / 49.35  |
+| OCR   | ADE20K         | baseline     | **47.22** / 47.15 / 46.44 | 48.0 / **48.41** / 47.27  | 47.56 / **47.81** / 47.28 | **48.76** / 48.72  / 48.48 |
+| OCR   | ADE20K         | sampling     | 48.88 / 47.81 / **49.14** | 50.39 / 49.94 / **50.99** | 48.92 / 48.32 / **49.28** | 50.29 / 50.27 / **50.98**  |
+| OCR   | ADE20K         | RMI          | **49.14** / 47.60 / 47.56 | **50.12** / 48.63 / 49.18 | **48.99** / 48.24 / 47.91 | 49.74 / **50.45** / 49.83  |
+| OCR   | ADE20K         | RMI+sampling | 49.07 / **49.86** / 49.37 | 50.26 / 51.22 / **51.69** | **49.48** / 48.68 / 49.26 | 51.16 / 50.37 / **51.66**  |
+| HRNet | COCO Stuff     | baseline     | 41.94 / **42.38** / 42.36 | 42.79 / **43.22** / 43.22 | 42.20 / 42.27 / **42.28** | 43.19 / **43.18** / 43.11  |
+| HRNet | COCO Stuff     | sampling     | 43.13 / **43.30** / 43.21 | 44.19 / **44.22** / 44.08 | 43.17 / **43.42** / 43.26 | 44.17 / **44.31** / 44.11  |
+| HRNet | COCO Stuff     | RMI          | 41.96 / 42.11 / **42.15** | 42.69 / 42.70 / **42.83** | 41.96 / **42.22** / 42.22 | 42.67 / 42.85 / **42.86**  |
+| HRNet | COCO Stuff     | RMI+sampling | 42.49 /  42.62            | 42.98 / 43.21             | 42.94 / 42.91             | 43.62 / 43.62              |
+| OCR   | COCO Stuff     | baseline     | 43.97 / **44.15** / 43.93 | 44.63 / **45.01** / 44.67 | **44.24** / 44.12 / 44.02 | **45.06** / 45.03  / 44.78 |
+| OCR   | COCO Stuff     | sampling     | **45.11** / 45.00 / 44.84 | 45.91 / **45.96** / 45.30 | 45.02 / 44.91 / **45.39** | 45.94 / 45.90 / **46.11**  |
+| OCR   | COCO Stuff     | RMI          | 43.97 / 44.70 / **44.79** | 44.51 / 45.21 / **45.47** | 44.58 / **44.89** / 44.84 | 45.24 / 45.28 / **45.44**  |
+| OCR   | COCO Stuff     | RMI+sampling | 45.59 / 45.78             | 46.02 / 46.50             | 45.85 / 45.67             | 46.41 / 46.51              |
+| HRNet | LIP            | baseline     | 55.39 / **56.05** / 55.72 | --- / --- / ---           | 55.37/ **55.81** / 55.59  | --- / --- / ---            |
+| HRNet | LIP            | sampling     | **55.94** / 55.40 / 55.74 | --- / --- / ---           | **56.05** / 55.54 / 55.74 | --- / --- / ---            |
+| HRNet | LIP            | RMI          | **58.25** / 57.85 / 58.05 | --- / --- / ---           | 58.17 / 58.06 / **58.29** | --- / --- / ---            |
+| HRNet | LIP            | RMI+sampling | 57.62 / 57.33 / **57.79** | --- / --- / ---           | 57.85 / 57.55 / **57.95** | --- / --- / ---            |
+| OCR   | LIP            | baseline     | 56.05 / 56.03 / **56.35** | --- / --- / ---           | 55.85 / 56.07 / **56.34** | --- / --- / ---            |
+| OCR   | LIP            | sampling     | 55.75 / 56.16 / **56.25** | --- / --- / ---           | 55.83 / 56.12 / **56.23** | --- / --- / ---            |
+| OCR   | LIP            | RMI          | **58.51** / 57.95 / 57.80 | --- / --- / ---           | **58.53** / 58.32 / 57.95 | --- / --- / ---            |
+| OCR   | LIP            | RMI+sampling | **58.35** / 57.91 / 57.69 | --- / --- / ---           | **58.31** / 57.78 / 58.02 | --- / --- / ---            |
 
-</details>
-
-# Installation
+**Note:** best denotes the checkpoint with the highest pseudo validation score during training, while last corresponds to the final training epoch.
 
 ```bash
-git clone https://github.com/MIC-DKFZ/semantic_segmentation.git
-cd semantic_segmentation
-pip install -e ./
+python src/semantic_segmentation/train.py experiment=<experiment> model=<model>
+# e.g. Cityscapes
+python src/semantic_segmentation/train.py experiment=cityscapes/baseline
+python src/semantic_segmentation/train.py experiment=cityscapes/baseline_ocr
 ```
 
-**Note**: PyTorch may require a manual installation depending on your OS/GPU. Follow the instructions [here](https://pytorch.org/get-started/locally/#start-locally).
+</details>
 
 # Models
 
@@ -165,7 +270,7 @@ pip install -e ./
 python src/semantic_segmentation/train.py experiment=ade20k/baseline
 python src/semantic_segmentation/train.py experiment=cityscapes/baseline
 python src/semantic_segmentation/train.py experiment=coco_stuff/baseline
-python src/semantic_segmentation/train.py experiment=lib/baseline
+python src/semantic_segmentation/train.py experiment=lip/baseline
 python src/semantic_segmentation/train.py experiment=voc2010_context/baseline
 ```
 

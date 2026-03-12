@@ -1,3 +1,4 @@
+import shutil
 from pathlib import Path
 
 import hydra
@@ -34,10 +35,11 @@ def train(cfg):
 
     # --- Torch and GPU information--- #
     num_devices = torch.cuda.device_count() if cfg.trainer.devices == -1 else cfg.trainer.devices
-    log.info(f"Available GPUs:    {torch.cuda.device_count()} - {torch.cuda.get_device_name()}")
-    log.info(f"Selected GPUs:     {num_devices}")
-    log.info(f"CUDA version:      {torch._C._cuda_getCompiledVersion()}")
-    log.info(f"Pytorch version:   {torch.__version__}")
+    if torch.cuda.is_available():
+        log.info(f"Available GPUs:    {torch.cuda.device_count()} - {torch.cuda.get_device_name()}")
+        log.info(f"Selected GPUs:     {num_devices}")
+        log.info(f"CUDA version:      {torch.version.cuda}")
+        log.info(f"Pytorch version:   {torch.__version__}")
 
     # --- Initialize the DataModule --- #
     accumulate_grad_batches = cfg.trainer.get("accumulate_grad_batches", 1)
@@ -64,7 +66,7 @@ def train(cfg):
     num_samples_val = len(datamodule.val_dataset.image_file_manager)
     bs_val = datamodule.effective_batch_size("val")
     bs_val_dl = datamodule.dataloader_batch_size("val")
-    steps_epoch_val = int(np.ceil(len_val // bs_val))
+    steps_epoch_val = int(np.ceil(len_val / bs_val))
     steps_global_val = steps_epoch_val * cfg.epochs
 
     log.info(f"Validation Dataset with length {len_val} and {num_samples_val} Samples")
@@ -135,6 +137,7 @@ def train(cfg):
         datamodule.setup("test")
 
         cfg.logger.save_dir = output_dir / f"eval_{uid()}"
+        shutil.copytree(output_dir / ".hydra", Path(cfg.logger.save_dir) / ".hydra")
         logger = instantiate(cfg.logger)
         trainer.logger = logger
 
@@ -142,9 +145,9 @@ def train(cfg):
         len_test = len(datamodule.test_dataset)
         bs_test = datamodule.effective_batch_size("test")
         bs_test_dl = datamodule.dataloader_batch_size("test")
-        steps_test = int(np.ceil(len_test // bs_test))
+        steps_test = int(np.ceil(len_test / bs_test))
 
-        log.info(f"Test Dataset with length {len_val}")
+        log.info(f"Test Dataset with length {len_test}")
         log.info(f"     Batch Size: {bs_test} | Devices: {num_devices} | Dataloader Batch Size: {bs_test_dl}")  # fmt: skip
         log.info(f"     Total Steps: {steps_test}")  # fmt: skip
 

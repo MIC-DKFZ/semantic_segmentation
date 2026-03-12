@@ -55,6 +55,7 @@ def preprocess_coco(input_dir, output_dir, num_processes):
     ds_name = "COCO_Stuff"
     input_dir = Path(input_dir)
     output_dir = Path(output_dir) / ds_name
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     len_train = 118287
     len_val = 5000

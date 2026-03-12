@@ -73,6 +73,15 @@ Code = "https://github.com/MIC-DKFZ/semantic_segmentation"
 write_to = "src/semantic_segmentation/_version.py"
 fallback_version = "0.0.1+nogit"
 
+[tool.coverage.run]
+omit = ["*/__init__.py"]
+
+[tool.coverage.report]
+omit = ["*/__init__.py"]
+
+[tool.pytest.ini_options]
+addopts = "--cov=src/semantic_segmentation --cov-report=term-missing --cov-fail-under=85"
+
 [tool.black]
 line-length = 100
 target-version = ['py310', 'py311', 'py312', 'py313']

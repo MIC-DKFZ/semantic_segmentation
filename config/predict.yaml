@@ -1,0 +1,60 @@
+defaults:
+  - _self_
+  - hydra: quiet
+
+ckpt_dir: ???
+progressbar: True
+
+input:
+  type: image
+  path: ???
+  file_type: ???
+  pattern:
+  backend:
+  channels:
+  file_stack:
+
+output:
+  type: semseg
+  path: ???
+  file_type: ???
+  pattern:
+  backend:
+  classes:
+  ignore_bg:
+  ignore_index:
+
+inference:
+  input: ${input}
+  output: ${output}
+  # General Stuff
+  ckpt_type: best # best | last
+  mode:
+    "batch_parallel" # "batch_parallel" = DataLoader loads many images in parallel;
+    # "patch_parallel" = load one image at a time but process its patches in parallel
+  use_patch_inference:
+  use_tta:
+  # some hyperparameters
+  batch_size:
+  num_workers:
+  num_classes:
+  # Preprocessing
+  target_size:
+  policy:
+  transform:
+  # TTA
+  h_flip:
+  v_flip:
+  scales:
+
+# just keep them to not have interpolation error
+root_weights:
+root_data:
+
+# Lightning Trainer
+trainer:
+  enable_progress_bar: ${progressbar}
+  accelerator: "gpu" # train on GPU
+  devices: -1 # using all available GPUs
+  precision: 16-mixed # using Mixed Precision
+  benchmark: True # using benchmark for faster training

@@ -38,7 +38,7 @@ def process_case(file_in: str, file_out: str) -> None:
 
 def preprocess_pascal_voc(input_dir, output_dir, num_processes):
     """Preprocess the cityscapes dataset by remapping the class ids into the 19 class format."""
-    ds_name = "PASCAL_VOC2010"
+    ds_name = "PASCAL_Context"
     input_dir = Path(input_dir)
     output_dir = Path(output_dir) / ds_name
     (output_dir / "labels" / "train").mkdir(parents=True, exist_ok=True)
@@ -95,7 +95,7 @@ def preprocess_pascal_voc(input_dir, output_dir, num_processes):
     multiprocess_iter(
         process_case,
         iterables={"file_in": files_in, "file_out": files_out},
-        p=p,
+        p=num_processes,
         desc=f"Processing {ds_name} Labels",
     )
 

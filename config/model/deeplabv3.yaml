@@ -1,6 +1,10 @@
 name: DeepLabv3
-model:
+pretrained: ImageNet # | null
+weights:
+  ImageNet: "DEFAULT"
+
+init:
   _target_: torchvision.models.segmentation.deeplabv3_resnet101
   num_classes: ${num_classes}
   progress: True
-  weights_backbone: "DEFAULT"
+  weights_backbone: ${oc.select:model.weights.${model.pretrained},null}

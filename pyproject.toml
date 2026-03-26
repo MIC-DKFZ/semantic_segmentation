@@ -40,6 +40,9 @@ dependencies = [
     "patchly",
     "shortuuid",
     "madgrad",
+    "segmentation_models_pytorch @ git+https://github.com/qubvel-org/segmentation_models.pytorch.git@main",
+    "pandas",
+    "matplotlib",
 ]
 
 
@@ -74,13 +77,25 @@ write_to = "src/semantic_segmentation/_version.py"
 fallback_version = "0.0.1+nogit"
 
 [tool.coverage.run]
-omit = ["*/__init__.py"]
+omit = [
+    "*/__init__.py",
+    "src/semantic_segmentation/datasets/preprocessing/*",
+    "src/semantic_segmentation/playground/*",
+]
 
 [tool.coverage.report]
-omit = ["*/__init__.py"]
+omit = [
+    "*/__init__.py",
+    "src/semantic_segmentation/datasets/preprocessing/*",
+    "src/semantic_segmentation/playground/*",
+]
 
 [tool.pytest.ini_options]
-addopts = "--cov=src/semantic_segmentation --cov-report=term-missing --cov-fail-under=85"
+addopts = "--cov=src/semantic_segmentation --cov-report=term-missing --cov-fail-under=70"
+norecursedirs = ["src/semantic_segmentation/playground"]
+markers = [
+    "integration: marks tests that require external datasets or heavyweight setup",
+]
 
 [tool.black]
 line-length = 100

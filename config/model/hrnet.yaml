@@ -1,18 +1,16 @@
 name: HRNet
-#pretrained: True
-pretrained_on: Paddle #ImageNet
-available_weights:
-  ImageNet: hrnetv2_w48_imagenet_pretrained.pth
-  Paddle: HRNet_W48_C_ssld_pretrained.pth
+pretrained: Paddle # | ImageNet | None
+weights:
+  ImageNet: ${root_weights}/hrnetv2_w48_imagenet_pretrained.pth
+  Paddle: ${root_weights}/HRNet_W48_C_ssld_pretrained.pth
 
-model:
+init:
   _target_: semantic_segmentation.models.hrnet.get_seg_model
+  weights: ${oc.select:model.weights.${model.pretrained},null}
   cfg:
     DATASET:
       NUM_CLASSES: ${num_classes}
     MODEL:
-      PRETRAINED: ${pretrained}
-      PRETRAINED_WEIGHTS: ${root_weights}/${model.available_weights.${model.pretrained_on}}
       ALIGN_CORNERS: False
       INPUT_CHANNELS: 3
       EXTRA:

@@ -1,0 +1,4 @@
+#@package _global_
+defaults:
+  - /experiment/pascal_context/sampling
+  - /experiment/pascal_context/baseline_ocr

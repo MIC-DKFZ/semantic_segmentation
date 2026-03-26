@@ -7,6 +7,8 @@ Licensed under the MIT License.
 Written by Ke Sun (sunk@mail.ustc.edu.cn), Jingyi Xie (hsfzxjy@gmail.com)
 """
 
+from pathlib import Path
+
 import numpy as np
 import torch
 import torch._utils
@@ -731,7 +733,7 @@ class OCRNet(nn.Module):
         )
 
 
-def get_seg_model(cfg: DictConfig) -> nn.Module:
+def get_seg_model(cfg: DictConfig, weights: str | None = None) -> nn.Module:
     """Initializes a segmentation model based on the OCRNet architecture with optional pretraining.
 
     Parameters:
@@ -743,7 +745,8 @@ def get_seg_model(cfg: DictConfig) -> nn.Module:
         nn.Module: An instance of the OCRNet model, optionally loaded with pretrained weights.
     """
     model = OCRNet(cfg)
-    if cfg.MODEL.PRETRAINED:
-        model.load_weights(cfg.MODEL.PRETRAINED_WEIGHTS)
-
+    if weights is not None:
+        if not Path(weights).is_file():
+            raise ValueError(f"Invalid checkpoint path: {weights}")
+        model.load_weights(weights)
     return model

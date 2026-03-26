@@ -53,7 +53,7 @@ def evaluate(cfg):
         raise ValueError("Checkpoint directory is required. Set `ckpt_dir=<path>`.")
     output_dir = Path(hydra.core.hydra_config.HydraConfig.get().runtime.output_dir)
     log.info(f"Output Directory:  {output_dir}")
-    log.info(f"Experient ID:      {output_dir.parent.parent.name}")
+    log.info(f"Experiment ID:     {output_dir.parent.parent.name}")
     log.info(f"Run ID:            {output_dir.parent.name}")
     log.info(f"Eval ID:           {output_dir.name}")
 

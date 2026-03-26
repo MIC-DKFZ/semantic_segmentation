@@ -1,4 +1,0 @@
-#@package _global_
-defaults:
-  - /experiment/voc2010_context/sampling
-  - /experiment/voc2010_context/baseline_ocr

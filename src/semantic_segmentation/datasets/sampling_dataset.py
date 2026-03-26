@@ -109,7 +109,10 @@ class SamplingDataset(BaseDataset):
         label, _ = self.label_loader(lbl_file)
 
         # Sanity Check if coordinate is valid
-        assert label[y, x] == int(cls_id)  # Select coordinate does not match the class id
+        if len(label.shape) == 2:  # semantic segmentation
+            assert label[y, x] == int(cls_id)  # Select coordinate does not match the class id
+        elif len(label.shape) == 3:  # multilabel
+            assert label[int(cls_id), y, x] == 1  # Select coordinate does not match the class id
         if self.transforms is not None:
 
             target = {"image": image, "mask": label, "keypoints": [(y, x)]}

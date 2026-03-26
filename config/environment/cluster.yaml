@@ -1,11 +1,21 @@
 #@package _global_
-root_data: /dkfz/cluster/gpu/data/OE0441/l727r/Benchmark_Datasets/${dataset.name}
-root_weights: /home/l727r/Semantic_Segmentation/pretrained_weights
-output_dir: /dkfz/cluster/gpu/checkpoints/OE0441/l727r/logs
+root_data: /path/to/cluster/datasets
+root_weights: /path/to/semantic_segmentation/pretrained_weights
+output_dir: /path/to/cluster/checkpoints/semantic_segmentation/logs
+
+path:
+  cityscapes: ${root_data}/Cityscapes
+  ade20k: ${root_data}/ADE20K
+  coco_stuff: ${root_data}/COCO_Stuff
+  lip: ${root_data}/Lip
+  pascal_context: ${root_data}/VOC2010_Context
+  dacl10k: ${root_data}/DACL10K
 
 settings:
   progressbar: False
-  save_last: True
-  save_best: True
-  test_after_fit: True
-  reduce_after_fit: True
+  logging: True
+  save_best: True # Save checkpoint with best validation metric
+  save_last: True # Save last checkpoint
+  reduce_after_fit: True # Reduce Checkpoints size by removing optimizer state after fit
+  compile: False # Compile model
+  test_after_fit: True # Run test after fit

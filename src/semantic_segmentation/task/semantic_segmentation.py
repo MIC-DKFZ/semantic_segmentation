@@ -22,6 +22,4 @@ class SemanticSegmentationTorchManager(SemanticSegmentationManager):
         if transforms is not None:
             transformed = transforms(**target)
             return tuple(transformed[k] for k in target)
-        else:
-            transformed = target
-        return transformed  # tuple(transformed[key] for key in target.keys())
+        return tuple(target[k] for k in target)

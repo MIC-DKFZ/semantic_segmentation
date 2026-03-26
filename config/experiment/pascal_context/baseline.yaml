@@ -1,6 +1,6 @@
 #@package _global_
 defaults:
-  - override /dataset: voc2010_context
+  - override /dataset: pascal_context
 
 lr: 0.004
 epochs: 200 # * 250 steps --> 50k

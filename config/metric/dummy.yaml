@@ -1,9 +1,0 @@
-target_metric: my_metric
-target_interval: step
-mode: max
-on_train: False
-my_metric:
-  _target_: semantic_segmentation.metrics.dummy.DummyMetric
-another_metric:
-  _target_: semantic_segmentation.metrics.dummy.DummyMetric
-  return_list: True

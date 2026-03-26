@@ -1,18 +1,16 @@
-name: PASCAL_VOC2010
-# preprocessing: src/semantic_segmentation/datasets/preprocessing/preprocess_voc2010_context.py
-root_data: /media/l727r/data/Datasets/PASCAL_VOC2010
-
+name: PASCAL_Context
+# preprocessing: src/semantic_segmentation/datasets/preprocessing/process_pascal_context.py
 # Define Image and Label Layers
 layers:
   Images:
     type: image
-    path: ${root_data}/images/train
+    path: ${path.pascal_context}/images/train
     backend: cv2RGB
     file_type: .jpg
     channels: 3
   Labels:
     type: semseg
-    path: ${root_data}/labels/train
+    path: ${path.pascal_context}/labels/train
     backend: cv2
     file_type: .png
     classes: 59
@@ -26,11 +24,11 @@ splits:
     Labels: # empty -> use defaults
   val:
     Images:
-      path: ${root_data}/images/val
+      path: ${path.pascal_context}/images/val
     Labels:
-      path: ${root_data}/labels/val
+      path: ${path.pascal_context}/labels/val
   test:
     Images:
-      path: ${root_data}/images/val
+      path: ${path.pascal_context}/images/val
     Labels:
-      path: ${root_data}/labels/val
+      path: ${path.pascal_context}/labels/val

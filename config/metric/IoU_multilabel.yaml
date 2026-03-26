@@ -1,0 +1,10 @@
+target_metric: IoU
+target_interval: epoch
+mode: max
+on_train: False
+IoU:
+  _target_: semantic_segmentation.metrics.multilabel_segmentation.iou.IoU
+  num_classes: ${num_classes}
+  ignore_index: ${ignore_index}
+  threshold: 0.5
+  per_class: False

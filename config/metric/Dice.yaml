@@ -1,9 +1,10 @@
-target_metric: IoU
+target_metric: Dice
 target_interval: epoch
 mode: max
 on_train: False
 Dice:
   _target_: semantic_segmentation.metrics.semantic_segmentation.dice.Dice
   num_classes: ${num_classes}
+  ignore_index: ${ignore_index}
   ignore_bg: ${ignore_bg}
   per_class: False

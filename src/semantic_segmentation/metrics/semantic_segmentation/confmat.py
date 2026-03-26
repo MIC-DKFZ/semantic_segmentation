@@ -14,7 +14,12 @@ class ConfusionMatrix(Metric):
 
     full_state_update = False
 
-    def __init__(self, num_classes: int, labels: list[str] | None = None) -> None:
+    def __init__(
+        self,
+        num_classes: int,
+        labels: list[str] | None = None,
+        ignore_index: int | float | None = None,
+    ) -> None:
         """Create an empty confusion matrix.
 
         Args:
@@ -23,6 +28,7 @@ class ConfusionMatrix(Metric):
         """
         super().__init__(dist_sync_on_step=False)
         self.num_classes = num_classes
+        self.ignore_index = ignore_index
 
         if labels is not None:
             self.labels = labels
@@ -50,8 +56,12 @@ class ConfusionMatrix(Metric):
         n = self.num_classes
 
         with torch.no_grad():
-            k = (gt >= 0) & (gt < n)
-            inds = n * gt[k].to(torch.int64) + pred[k]
+            # k = (gt >= 0) & (gt < n)
+            if self.ignore_index is None:
+                valid = torch.ones_like(gt, dtype=torch.bool)
+            else:
+                valid = gt != self.ignore_index
+            inds = n * gt[valid].to(torch.int64) + pred[valid]
             # Using the torchmetrics implementation of bincount, since the torch one does not support deterministic behaviour
             confmat = _bincount(inds, minlength=n**2).reshape(
                 n, n

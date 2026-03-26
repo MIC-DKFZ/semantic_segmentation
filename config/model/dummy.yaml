@@ -1,3 +1,0 @@
-name: DummyModel
-_target_: semantic_segmentation.models.dummy_model.DummyModel
-num_classes: 19

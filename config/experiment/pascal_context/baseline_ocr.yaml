@@ -1,6 +1,6 @@
 #@package _global_
 defaults:
-  - /experiment/voc2010_context/baseline
+  - /experiment/pascal_context/baseline
   - override /model: ocr
 
 lr: 0.001

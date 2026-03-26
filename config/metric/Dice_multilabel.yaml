@@ -1,0 +1,10 @@
+target_metric: Dice
+target_interval: epoch
+mode: max
+on_train: False
+Dice:
+  _target_: semantic_segmentation.metrics.multilabel_segmentation.dice.Dice
+  num_classes: ${num_classes}
+  ignore_index: ${ignore_index}
+  threshold: 0.5
+  per_class: False

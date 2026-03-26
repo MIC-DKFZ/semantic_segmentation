@@ -30,7 +30,7 @@ def train(cfg):
     log.info(f"Output Directory:  {output_dir}")
     log.info(f"Dataset Name:      {cfg.dataset.name}")
     log.info(f"Model Name:        {cfg.model.name}")
-    log.info(f"Experient ID:      {output_dir.parent.name}")
+    log.info(f"Experiment ID:     {output_dir.parent.name}")
     log.info(f"Run ID:            {output_dir.name}")
 
     # --- Torch and GPU information--- #

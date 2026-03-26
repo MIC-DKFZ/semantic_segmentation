@@ -82,10 +82,7 @@ class TargetModule(LightningModule):
 
     def build_model(self, cfg: DictConfig) -> torch.nn.Module:
         """Instantiates the model from config."""
-        if "_target_" in cfg:
-            return hydra.utils.instantiate(cfg)
-        else:
-            return hydra.utils.instantiate(cfg.model)
+        return hydra.utils.instantiate(cfg.init)
 
     def build_criterion(self, cfg: DictConfig) -> LossCollection:
         """Instantiates the loss function(s) from config."""
@@ -111,6 +108,7 @@ class TargetModule(LightningModule):
 
         if stage in (None, "test"):
             self.metric_test = MetricModule(self.metric_cfg, prefix="metric_test/")
+            self.inf_engine = InferenceEngine()
 
     def configure_optimizers(self) -> Union[torch.optim.Optimizer, dict[str, Any]]:
         """Configures the optimizer and (optionally) the scheduler."""
@@ -275,7 +273,8 @@ class TargetModule(LightningModule):
             )
             # 5.3 Sample Patches
             for patch, bbox in sampler:
-                patch = patch.float()
+                if not patch.is_floating_point():
+                    patch = patch.float()
                 if self.inference_cfg.get("use_tta", False):
                     # 5.3.1 Do inference with TTA
                     pred_patch = self.forward_tta(
@@ -331,6 +330,11 @@ class TargetModule(LightningModule):
             x.shape[0] == target_size[0] and x.shape[1] == target_size[1]
         ):  # or not self.inference_cfg.get("use_patch_inference", True):
             x = self.test_transform(image=x)["image"].to(self.device)
+            assert isinstance(
+                x, torch.Tensor
+            ), f"expect a torch.Tensor, got {type(x)}, adopt your test transforms"
+            if not x.is_floating_point():
+                x = x.float()
             if self.inference_cfg.get("use_tta", False):
                 pred = self.forward_tta(
                     x.unsqueeze(0),
@@ -406,9 +410,8 @@ class TargetModule(LightningModule):
 
     # --- On Epoch Start Configuration --- #
     def on_test_epoch_start(self) -> None:
-        self.inf_engine = InferenceEngine()
 
-        self.test_metric_log: list[dict[str, torch.Tensor]] = []  # tODO DDP conform
+        self.test_metric_log: list[dict[str, torch.Tensor]] = []  # TODO DDP conform
         self.test_transform = hydra.utils.instantiate(self.inference_cfg.transform)
         batch_size = self.inference_cfg.batch_size
         if isinstance(batch_size, DictConfig | dict):

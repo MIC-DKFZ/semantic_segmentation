@@ -1,58 +1,3 @@
-# NODES
-
-Problems:
-train -> Full Config
-eval -> Full Config
-predict -> w/o Config
-
-- eval - resolved config --> Problem for data and checkpoints (not needed)
-- predict - not resolved config --> missing keys
-  --> model and dataset have to stand alone
-
-Inference API:
-
-- commandline
-- predict_folder(path) --> write
-- predict_image (array/Tensor) --> Tensor
-
-Task Manager:
-
-- Patching
-- Augmentation
-- Reduction
-- Save
-- Viz
-
-collect_results
-
-- Group run
-- group experiment
-
-Release Plan:
-
-- 0.0 Template
-
-- 1.0 Semantic Segmentation + Benchmarks
-
-- 1.1 Advanced Benchmarks
-
-- 2.0 Multilabel Segmentation
-
-- inference w/o pretrained weights
-
-| Model | Dataset        | Ref (w/o tta) | Ref (w/ tta) |
-| ----- | -------------- | ------------- | ------------ |
-| HRNet | Cityscapes     | 81.6          |              |
-| OCR   | Cityscapes     | 81.6          | 82.3         |
-| HRNet | PASCAL-Context |               | 54.1         |
-| OCR   | PASCAL-Context |               | 56.2         |
-| HRNet | ADE20K         | 43.1          | 44.2         |
-| OCR   | ADE20K         | 44.5          | 45.5         |
-| HRNet | COCO Stuff     | 36.2          | 37.9         |
-| OCR   | COCO Stuff     | 39.7          | 40.6         |
-| HRNet | LIP            |               | 55.83 (flip) |
-| OCR   | LIP            |               | 56.48 (flip) |
-
 <p align="left">
   <img src="imgs/Logos/HI_Title.png" >
 </p>
@@ -102,16 +47,16 @@ pip install -e ./
 
 ### PASCAL-Context
 
-| Model | Experiment   | mIoU (w/o tta) | mIoU (w/ tta) | Experiment Config                                                                             |
-| ----- | ------------ | -------------- | ------------- | --------------------------------------------------------------------------------------------- |
-| HRNet | baseline     | 55.04          | 55.97         | [`voc2010_context/baseline`](config/experiment/voc2010_context/baseline.yaml)                 |
-| HRNet | sampling     | 55.04          | 55.90         | [`voc2010_context/sampling`](config/experiment/voc2010_context/sampling.yaml)                 |
-| HRNet | RMI          | 54.82          | 55.75         | [`voc2010_context/RMI`](config/experiment/voc2010_context/RMI.yaml)                           |
-| HRNet | RMI+sampling | 54.54          | 55.67         | [`voc2010_context/sampling_RMI`](config/experiment/voc2010_context/sampling_RMI.yaml)         |
-| OCR   | baseline     | 57.24          | 58.38         | [`voc2010_context/baseline_ocr`](config/experiment/voc2010_context/baseline_ocr.yaml)         |
-| OCR   | sampling     | 57.62          | 58.83         | [`voc2010_context/sampling_ocr`](config/experiment/voc2010_context/sampling_ocr.yaml)         |
-| OCR   | RMI          | 57.77          | 59.01         | [`voc2010_context/RMI_ocr`](config/experiment/voc2010_context/RMI_ocr.yaml)                   |
-| OCR   | RMI+sampling | 57.94          | 59.14         | [`voc2010_context/sampling_RMI_ocr`](config/experiment/voc2010_context/sampling_RMI_ocr.yaml) |
+| Model | Experiment   | mIoU (w/o tta) | mIoU (w/ tta) | Experiment Config                                                                           |
+| ----- | ------------ | -------------- | ------------- | ------------------------------------------------------------------------------------------- |
+| HRNet | baseline     | 55.04          | 55.97         | [`pascal_context/baseline`](config/experiment/pascal_context/baseline.yaml)                 |
+| HRNet | sampling     | 55.04          | 55.90         | [`pascal_context/sampling`](config/experiment/pascal_context/sampling.yaml)                 |
+| HRNet | RMI          | 54.82          | 55.75         | [`pascal_context/RMI`](config/experiment/pascal_context/RMI.yaml)                           |
+| HRNet | RMI+sampling | 54.54          | 55.67         | [`pascal_context/sampling_RMI`](config/experiment/pascal_context/sampling_RMI.yaml)         |
+| OCR   | baseline     | 57.24          | 58.38         | [`pascal_context/baseline_ocr`](config/experiment/pascal_context/baseline_ocr.yaml)         |
+| OCR   | sampling     | 57.62          | 58.83         | [`pascal_context/sampling_ocr`](config/experiment/pascal_context/sampling_ocr.yaml)         |
+| OCR   | RMI          | 57.77          | 59.01         | [`pascal_context/RMI_ocr`](config/experiment/pascal_context/RMI_ocr.yaml)                   |
+| OCR   | RMI+sampling | 57.94          | 59.14         | [`pascal_context/sampling_RMI_ocr`](config/experiment/pascal_context/sampling_RMI_ocr.yaml) |
 
 ### ADE20K
 
@@ -256,13 +201,14 @@ python src/semantic_segmentation/train.py experiment=cityscapes/baseline_ocr
 5. **(Optional) Delete raw data** - it is not needed anymore
 6. **Adopt the root_data argument** in the config files (config/datasets/{dataset_name}.yaml) to output_dir used in the preprocessing script
 
-| Dataset                                                                       | Download                                                                                               | Config File                       | Preprocessing Script                      | Size (train/val) | Classes | Image Size (height/width) |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------- | ----------------------------------------- | ---------------- | ------- | ------------------------- |
-| **Cityscapes** ([Source][cs], [Paper][cs_ref])                                | [`Images`][cs_images] [`Labels`][cs_labels]                                                            | [`cityscapes.yaml`][cs_cfg]       | [`preprocess_cityscapes.py`][cs_ps]       | 2.975 / 500      | 19      | 1024 / 2048               |
-| **PASCAL-Context** ([Source1][voc], [Source2][voc_context], [Paper][voc_ref]) | [`Images`][voc_images] [`Labels`][voc_labels]                                                          | [`voc2010_context.yaml`][voc_cfg] | [`preprocess_voc2010_context.py`][voc_ps] | 4.998 / 5.105    | 59      | 71-500 / 142-500          |
-| **ADE20K** ([Source][ade], [Paper][ade_ref])                                  | [`Images+Labels`][ade_data]                                                                            | [`ade20k.yaml`][ade_cfg]          | [`preprocess_ade20k.py `][ade_ps]         | 20.210 / 2.000   | 150     | 96-2100 / 130-2100        |
-| **COCO Stuff** ([Source][coco], [Paper][coco_ref])                            | [`Images(train)`][coco_train] [`Images(val)`][coco_val] [`Labels`][coco_labels]                        | [`coco_stuff.yaml`][coco_cfg]     | [`preprocess_cocostuff.py`][coco_ps]      | 118.287 / 5.000  | 171     | 51-640 / 59-640           |
-| **LIP** ([Source][lip], [Paper][lip_ref])                                     | [`Images`][lip_images] (trainVal_Images.zip) [`Labels`][lip_labels] (TrainVal_parsing_annotations.zip) | [`lip.yaml`][lip_cfg]             | [`preprocess_lip.py`][lip_ps]             | 30.462 / 10.000  | 19      | 36-640 / 21-640           |
+| Dataset                                                                       | Download                                                                                               | Config File                         | Preprocessing Script                     | Size (train/val/(test)) | Classes | Image Size (height/width) |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------- | ---------------------------------------- | ----------------------- | ------- | ------------------------- |
+| **Cityscapes** ([Source][cs], [Paper][cs_ref])                                | [`Images`][cs_images] [`Labels`][cs_labels]                                                            | [`cityscapes.yaml`][cs_cfg]         | [`preprocess_cityscapes.py`][cs_ps]      | 2.975 / 500             | 19      | 1024 / 2048               |
+| **PASCAL-Context** ([Source1][voc], [Source2][voc_context], [Paper][voc_ref]) | [`Images`][voc_images] [`Labels`][voc_labels]                                                          | [`pascal_context.yaml`][pascal_cfg] | [`process_pascal_context.py`][pascal_ps] | 4.998 / 5.105           | 59      | 71-500 / 142-500          |
+| **ADE20K** ([Source][ade], [Paper][ade_ref])                                  | [`Images+Labels`][ade_data]                                                                            | [`ade20k.yaml`][ade_cfg]            | [`preprocess_ade20k.py `][ade_ps]        | 20.210 / 2.000          | 150     | 96-2100 / 130-2100        |
+| **COCO Stuff** ([Source][coco], [Paper][coco_ref])                            | [`Images(train)`][coco_train] [`Images(val)`][coco_val] [`Labels`][coco_labels]                        | [`coco_stuff.yaml`][coco_cfg]       | [`preprocess_cocostuff.py`][coco_ps]     | 118.287 / 5.000         | 171     | 51-640 / 59-640           |
+| **LIP** ([Source][lip], [Paper][lip_ref])                                     | [`Images`][lip_images] (trainVal_Images.zip) [`Labels`][lip_labels] (TrainVal_parsing_annotations.zip) | [`lip.yaml`][lip_cfg]               | [`preprocess_lip.py`][lip_ps]            | 30.462 / 10.000         | 20      | 36-640 / 21-640           |
+| **DACL10k** ([Source][dacl], [Paper][dacl_ref])                               | [`Images+Labels`][dacl_data]                                                                           | [`dacl10k.yaml`][dacl_cfg]          | [`preprocess_dacl10k.py`][dacl_ps]       | 6.935 / 975 / 1.012     | 19      |                           |
 
 **Training:**
 
@@ -271,7 +217,7 @@ python src/semantic_segmentation/train.py experiment=ade20k/baseline
 python src/semantic_segmentation/train.py experiment=cityscapes/baseline
 python src/semantic_segmentation/train.py experiment=coco_stuff/baseline
 python src/semantic_segmentation/train.py experiment=lip/baseline
-python src/semantic_segmentation/train.py experiment=voc2010_context/baseline
+python src/semantic_segmentation/train.py experiment=pascal_context/baseline
 ```
 
 # Custom Datasets and Training
@@ -298,17 +244,17 @@ python src/semantic_segmentation/train.py experiment=voc2010_context/baseline
 
 Overview about all available config group options and how to apply them:
 
-| **Config Group** | **Options (YAML files)**                                                                                    |
-| ---------------- | ----------------------------------------------------------------------------------------------------------- |
-| **logger**       | `tensorboard`, `wandb`                                                                                      |
-| **model**        | `hrnet`, `ocr`, `fcn`, `deeplabv3`                                                                          |
-| **optimizer**    | `SGD`, `ADAM`, `ADAMW`, `MADGRAD`                                                                           |
-| **lr_scheduler** | `PolynomialLR`, `CosineAnnealing`, `CosineAnnealing_step`                                                   |
-| **loss**         | `CE`, `wCE`, `RMI`, `wRMI`                                                                                  |
-| **metric**       | `IoU`, `Dice`                                                                                               |
-| **dataset**      | `cityscapes`, `ade20k`, `coco_stuff`, `lip`, `voc2010_context`,                                             |
-| **experiment**   | `cityscapes/baseline`, `ade20k/baseline`, `coco_stuff/baseline`, `lip/baseline`, `voc2010_context/baseline` |
-| **hydra**        | `default`, `quiet`                                                                                          |
+| **Config Group** | **Options (YAML files)**                                                                                   |
+| ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| **logger**       | `tensorboard`, `wandb`                                                                                     |
+| **model**        | `hrnet`, `ocr`, `fcn`, `deeplabv3`                                                                         |
+| **optimizer**    | `SGD`, `ADAM`, `ADAMW`, `MADGRAD`                                                                          |
+| **lr_scheduler** | `PolynomialLR`, `CosineAnnealing`, `CosineAnnealing_step`                                                  |
+| **loss**         | `CE`, `wCE`, `RMI`, `wRMI`                                                                                 |
+| **metric**       | `IoU`, `Dice`                                                                                              |
+| **dataset**      | `cityscapes`, `ade20k`, `coco_stuff`, `lip`, `pascal_context`,                                             |
+| **experiment**   | `cityscapes/baseline`, `ade20k/baseline`, `coco_stuff/baseline`, `lip/baseline`, `pascal_context/baseline` |
+| **hydra**        | `default`, `quiet`                                                                                         |
 
 ```bash
 python src/semantic_segmentation/train.py model=hrnet_ocr loss=RMI metric=Dice ...
@@ -419,6 +365,11 @@ This repository plugin was generated with [copier] using the [napari-plugin-temp
 [cs_labels]: https://www.cityscapes-dataset.com/file-handling/?packageID=1
 [cs_ps]: src/semantic_segmentation/datasets/preprocessing/process_cityscapes.py
 [cs_ref]: https://openaccess.thecvf.com/content_cvpr_2016/papers/Cordts_The_Cityscapes_Dataset_CVPR_2016_paper.pdf
+[dacl]: https://github.com/phiyodr/dacl10k-toolkit?tab=readme-ov-file
+[dacl_cfg]: src/semantic_segmentation/datasets/config/dacl10k.yaml
+[dacl_data]: https://dacl10k.s3.eu-central-1.amazonaws.com/dacl10k-challenge/dacl10k_v2_devphase.zip
+[dacl_ps]: src/semantic_segmentation/datasets/preprocessing/process_dacl10k.py
+[dacl_ref]: https://arxiv.org/abs/2309.00460
 [hrnet_cfg]: config/model/hrnet.yaml
 [hrnet_imagenet]: https://1drv.ms/u/s!Aus8VCZ_C_33dKvqI6pBZlifgJk
 [hrnet_paddle]: https://github.com/HRNet/HRNet-Image-Classification/releases/download/PretrainedWeights/HRNet_W48_C_ssld_pretrained.pth
@@ -434,10 +385,10 @@ This repository plugin was generated with [copier] using the [napari-plugin-temp
 [napari-plugin-template]: https://github.com/napari/napari-plugin-template
 [ocr_cfg]: config/model/hrnet_ocr.yaml
 [ocr_paper]: https://arxiv.org/pdf/1909.11065
+[pascal_cfg]: config/dataset/pascal_context.yaml
+[pascal_ps]: src/semantic_segmentation/datasets/preprocessing/process_pascal_context.py
 [voc]: http://host.robots.ox.ac.uk/pascal/VOC/voc2010/index.html#devkit
-[voc_cfg]: config/dataset/voc2010_context.yaml
 [voc_context]: https://cs.stanford.edu/~roozbeh/pascal-context/
 [voc_images]: http://host.robots.ox.ac.uk/pascal/VOC/voc2010/VOCtrainval_03-May-2010.tar
 [voc_labels]: https://cs.stanford.edu/~roozbeh/pascal-context/trainval.tar.gz
-[voc_ps]: src/semantic_segmentation/datasets/preprocessing/process_voc2010_context.py
 [voc_ref]: https://www.cv-foundation.org/openaccess/content_cvpr_2014/papers/Mottaghi_The_Role_of_2014_CVPR_paper.pdf

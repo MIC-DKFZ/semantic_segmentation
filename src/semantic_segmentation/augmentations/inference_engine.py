@@ -80,6 +80,7 @@ class InferenceEngine:
             if isinstance(data, torch.Tensor):
                 return resize_tensor(data, **params)
             else:
+                print("FGEO", params, data.shape)
                 return fgeometric.resize(data, **params)
         else:
             return data

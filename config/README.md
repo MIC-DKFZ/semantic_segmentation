@@ -295,17 +295,17 @@ python train.py model=hrnet_ocr dataset=Cityscapes optimizer=AdamW
 
 ## 2. Configuration Groups Overview
 
-| **Config Group** | **Options (YAML files)**                                                                                    |
-| ---------------- | ----------------------------------------------------------------------------------------------------------- |
-| **logger**       | `tensorboard`, `wandb`                                                                                      |
-| **model**        | `hrnet`, `hrnet_ocr`,                                                                                       |
-| **optimizer**    | `SGD`, `ADAM`, `ADAMW`, `MADGRAD`                                                                           |
-| **lr_scheduler** | `PolynomialLR`, `CosineAnnealing`, `CosineAnnealing_step`                                                   |
-| **loss**         | `CE`, `wCE`, `RMI`, `wRMI`                                                                                  |
-| **metric**       | `IoU`, `Dice`                                                                                               |
-| **dataset**      | `cityscapes`, `ade20k`, `coco_stuff`, `lip`, `voc2010_context`,                                             |
-| **experiment**   | `ade20k/baseline`, `cityscapes/baseline`, `coco_stuff/baseline`, `lip/baseline`, `voc2010_context/baseline` |
-| **hydra**        | `default`, `quiet`                                                                                          |
+| **Config Group** | **Options (YAML files)**                                                                                   |
+| ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| **logger**       | `tensorboard`, `wandb`                                                                                     |
+| **model**        | `hrnet`, `hrnet_ocr`,                                                                                      |
+| **optimizer**    | `SGD`, `ADAM`, `ADAMW`, `MADGRAD`                                                                          |
+| **lr_scheduler** | `PolynomialLR`, `CosineAnnealing`, `CosineAnnealing_step`                                                  |
+| **loss**         | `CE`, `wCE`, `RMI`, `wRMI`                                                                                 |
+| **metric**       | `IoU`, `Dice`                                                                                              |
+| **dataset**      | `cityscapes`, `ade20k`, `coco_stuff`, `lip`, `pascal_context`,                                             |
+| **experiment**   | `ade20k/baseline`, `cityscapes/baseline`, `coco_stuff/baseline`, `lip/baseline`, `pascal_context/baseline` |
+| **hydra**        | `default`, `quiet`                                                                                         |
 
 ## 3. Global Training Hyperparameters
 

@@ -27,6 +27,7 @@ class LossCollection:
                 self.loss_functions[name] = instantiate(c).to(self.device)
 
     def __call__(self, pred, target):
+
         if isinstance(pred, dict):
             pred = list(pred.values())
         if not isinstance(pred, list):

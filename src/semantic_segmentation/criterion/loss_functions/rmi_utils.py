@@ -106,7 +106,7 @@ def map_get_pairs_region(labels_4D, probs_4D, radius=3, is_combine=0, num_classe
 def log_det_by_cholesky(matrix):
     """
     Args:
-            matrix: matrix must be a positive define matrix.
+            matrix: matrix must be a positive definite matrix.
                             shape [N, C, D, D].
     Ref:
             https://github.com/tensorflow/tensorflow/blob/r1.13/tensorflow/python/ops/linalg/linalg_impl.py
@@ -122,7 +122,7 @@ def log_det_by_cholesky(matrix):
 def batch_cholesky_inverse(matrix):
     """
     Args: 	matrix, 4-D tensor, [N, C, M, M].
-                    matrix must be a symmetric positive define matrix.
+                    matrix must be a symmetric positive definite matrix.
     """
     # chol_low = torch.cholesky(matrix, upper=False)
     chol_low = torch.linalg.cholesky(matrix, upper=False)

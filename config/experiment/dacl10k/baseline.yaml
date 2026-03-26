@@ -1,0 +1,16 @@
+# @package _global_
+defaults:
+  - override /dataset: dacl10k
+  - override /metric: IoU_multilabel
+  - override /loss: Dice_multilabel
+  - override /optimizer: MADGRAD
+
+augmentation:
+  cfg:
+    target_size: [512, 512]
+    policy: crop_pad #| resize | resize_short_crop | null
+    scale: [0.5, 2.0]
+    vflip: False
+    hflip: True
+    spatial_intensity: 0.0
+    color_intensity: 0.2

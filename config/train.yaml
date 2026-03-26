@@ -3,7 +3,6 @@ defaults:
   - _self_
   # Global settings
   - hydra: default
-  - settings: default
   - environment: local
   # Logging
   - logger: tensorboard
@@ -39,11 +38,6 @@ num_workers: 10
 tag: ""
 pretrained: True
 
-# Some Paths
-output_dir: ${hydra:runtime.cwd}/logs
-root_weights: ${hydra:runtime.cwd}/pretrained_weights
-root_data: ${dataset.root_data}
-
 # Training extras
 training:
   sampling: False
@@ -74,7 +68,7 @@ inference:
   h_flip: ${augmentation.cfg.hflip} # TTA: Enables/disables horizontal flipping during.
   v_flip: ${augmentation.cfg.vflip} # TTA: Enables/disables vertical flipping during.
   scales: [0.5, 1.0, 1.5] # TTA: Use different scales for scaling input images.
-  # File Handlgin
+  # File Handling
   input:
     type: ${opt:dataset.layers.Images.type}
     file_type: ${opt:dataset.layers.Images.file_type}
@@ -91,8 +85,12 @@ inference:
 
 # Effective dataset parameters (pulled from data.group)
 num_classes: ${dataset.layers.Labels.classes}
-ignore_bg: ${dataset.layers.Labels.ignore_bg}
-ignore_index: ${dataset.layers.Labels.ignore_index}
+#ignore_bg: ${dataset.layers.Labels.ignore_bg}
+ignore_bg: ${oc.select:dataset.layers.Labels.ignore_bg, False}
+#ignore_index: ${dataset.layers.Labels.ignore_index}
+ignore_index: ${oc.select:dataset.layers.Labels.ignore_index, -1}
+
+#{oc:select:dataset.layers.Labels.ignore_index,null}:
 # These will be updated during runtime
 steps:
 num_devices:

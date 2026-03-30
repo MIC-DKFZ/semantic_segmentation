@@ -1,4 +1,5 @@
 from datetime import datetime
+from pathlib import Path
 
 import shortuuid
 from omegaconf import OmegaConf
@@ -39,7 +40,12 @@ def opt(path, default=None, _root_=None):
     return OmegaConf.select(_root_, path, default=default)
 
 
+def project_root():
+    return str(Path(__file__).parents[3].resolve())
+
+
 def register_resolvers():
     OmegaConf.register_new_resolver("path_formatter", path_formatter, replace=True)
+    OmegaConf.register_new_resolver("project_root", project_root, replace=True)
     OmegaConf.register_new_resolver("uid", uid, replace=True, use_cache=True)
     OmegaConf.register_new_resolver("opt", opt, replace=True)

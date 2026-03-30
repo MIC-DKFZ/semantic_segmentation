@@ -4,7 +4,11 @@ __pycache__/
 *$py.class
 
 logs/*
+!logs/.gitkeep
+pretrained_weights/*
+!pretrained_weights/.gitkeep
 /src/semantic_segmentation/playground/
+/config/environment/
 # checkpoints
 *.pth
 *.pt

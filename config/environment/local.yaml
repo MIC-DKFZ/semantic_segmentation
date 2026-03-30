@@ -13,8 +13,8 @@ path:
 settings:
   progressbar: True
   logging: True
-  save_best: False # Save checkpoint with best validation metric
-  save_last: False # Save last checkpoint
+  save_best: True # Save checkpoint with best validation metric
+  save_last: True # Save last checkpoint
   reduce_after_fit: True # Reduce Checkpoints size by removing optimizer state after fit
   compile: False  # Compile model
   test_after_fit: True # Run test after fit

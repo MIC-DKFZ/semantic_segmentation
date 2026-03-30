@@ -8,7 +8,8 @@ logs/*
 pretrained_weights/*
 !pretrained_weights/.gitkeep
 /src/semantic_segmentation/playground/
-/config/environment/
+config/environment/*
+config/environment/local.yaml
 # checkpoints
 *.pth
 *.pt

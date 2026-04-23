@@ -2,7 +2,6 @@ from pathlib import Path
 
 import hydra
 import torch
-from hydra.errors import ConfigCompositionException
 from hydra.utils import instantiate
 from omegaconf import OmegaConf
 
@@ -60,18 +59,17 @@ def evaluate(cfg):
     overrides_cl = [ov for ov in overrides_cl if not ov.startswith("ckpt_dir=")]
     overrides_cl = [_normalize_cli(ov) for ov in overrides_cl]
     overrides_cl = [
-        ov if OmegaConf.select(cfg_ckpt, ov.split("=", 1)[0], default=_MISSING) else f"++{ov}"
+        (
+            ov
+            if OmegaConf.select(cfg_ckpt, ov.split("=", 1)[0], default=_MISSING) is not _MISSING
+            else f"++{ov}"
+        )
         for ov in overrides_cl
     ]
 
     overrides_ckpt = OmegaConf.load(Path(ckpt_dir) / ".hydra" / "overrides.yaml")
     overrides_ckpt = [ov for ov in overrides_ckpt if not ov.startswith("environment")]
-    try:
-
-        cfg_eval = hydra.compose(config_name="eval", overrides=overrides_ckpt + overrides_cl)
-    except ConfigCompositionException as e:
-        log.warning(f"compose(eval) failed, fallback to checkpoint config: {e}")
-        cfg_eval = cfg_ckpt
+    cfg_eval = hydra.compose(config_name="eval", overrides=overrides_ckpt + overrides_cl)
 
     ckpt_file = get_ckpt_file(ckpt_dir, cfg_eval.inference.get("ckpt_type", "last"))
     datamodule: BaseDataModule = build_datamodule(cfg_eval, ckpt_file)

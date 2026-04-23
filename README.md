@@ -83,7 +83,10 @@ python src/semantic_segmentation/eval.py ckpt_dir=...
 
 ### 6. Inference
 
-TODO
+```bash
+# Benchmark Experiment
+python src/semantic_segmentation/predict.py ckpt_dir=... input_dir=... output_dir=...
+```
 
 # Benchmark Results
 
@@ -241,9 +244,9 @@ python src/semantic_segmentation/train.py experiment=cityscapes/baseline_ocr
 
 1. **Download the required files** for each dataset and place them together in a single folder
 2. **Unzip all files** — note that some datasets may contain **nested ZIP files**, which must also be unzipped.
-3. **Run the preprocessing script** corresponding to each dataset: `python preprocess_{dataset}.py -i {input_dir} -o {output_dir} `
-   - `--input_dir`, `-i`: Path to the folder containing the downloaded and extracted files.
-   - `--output_dir`, `-o`: Path to the folder where the preprocessed dataset will be saved.
+3. **Run the preprocessing script** corresponding to each dataset: `python preprocess_{dataset}.py input_dir={input_dir} output_dir={output_dir} `
+   - `--input_dir`,`-i`: Path to the folder containing the downloaded and extracted files.
+   - `--output_dir`,`-o`: Path to the folder where the preprocessed dataset will be saved.
    - **Note**: preprocessing scripts are located in `src/semantic_segmentation/datasets/preprocessing`
 4. **After preprocessing**, each dataset will follow the structure below:
    ```
@@ -352,22 +355,22 @@ python src/semantic_segmentation/eval.py ckpt_dir=<ckpt/dir> inference.ckpt_type
 python src/semantic_segmentation/eval.py ckpt_dir=<ckpt/dir> inference.ckpt_type=best
 # Disable TTA and patch wise inference
 python src/semantic_segmentation/eval.py ckpt_dir=<ckpt/dir> inference.use_patch_inference=False
-python src/semantic_segmentation/eval.py ckpt_dir=<ckpt/dir> inference.use_tta=True
+python src/semantic_segmentation/eval.py ckpt_dir=<ckpt/dir> inference.use_tta=False
 ```
 
 **Inference**\
 Prediction works similarly, but additionally requires specifying an input directory and an output directory:
 
 ```bash
-python src/semantic_segmentation/predict.py ckpt_dir=<ckpt/dir> -i <input/dir> -o <output/dir>
+python src/semantic_segmentation/predict.py ckpt_dir=<ckpt/dir>  input_dir=<input/dir> output_dir=<output/dir>
 # Specify which checkpoint to use
-python src/semantic_segmentation/predict.py ckpt_dir=<ckpt/dir> -i <input/dir> -o <output/dir> inference.ckpt_type=last
-python src/semantic_segmentation/predict.py ckpt_dir=<ckpt/dir> -i <input/dir> -o <output/dir> inference.ckpt_type=best # Default
+python src/semantic_segmentation/predict.py ckpt_dir=<ckpt/dir> input_dir=<input/dir> output_dir=<output/dir> inference.ckpt_type=last  # Default
+python src/semantic_segmentation/predict.py ckpt_dir=<ckpt/dir> input_dir=<input/dir> output_dir=<output/dir> inference.ckpt_type=best
 # Disable/Enable TTA and patch wise inference
-python src/semantic_segmentation/predict.py ckpt_dir=<ckpt/dir> -i <input/dir> -o <output/dir> inference.use_patch_inference=False
-python src/semantic_segmentation/predict.py ckpt_dir=<ckpt/dir> -i <input/dir> -o <output/dir> inference.use_patch_inference=True # Default
-python src/semantic_segmentation/predict.py ckpt_dir=<ckpt/dir> -i <input/dir> -o <output/dir> inference.use_tta=True
-python src/semantic_segmentation/predict.py ckpt_dir=<ckpt/dir> -i <input/dir> -o <output/dir> inference.use_tta=False # Default
+python src/semantic_segmentation/predict.py ckpt_dir=<ckpt/dir> input_dir=<input/dir> output_dir=<output/dir> inference.use_patch_inference=False  # Default
+python src/semantic_segmentation/predict.py ckpt_dir=<ckpt/dir> input_dir=<input/dir> output_dir=<output/dir> inference.use_patch_inference=True
+python src/semantic_segmentation/predict.py ckpt_dir=<ckpt/dir> input_dir=<input/dir> output_dir=<output/dir> inference.use_tta=True # Default
+python src/semantic_segmentation/predict.py ckpt_dir=<ckpt/dir> input_dir=<input/dir> output_dir=<output/dir> inference.use_tta=False
 ```
 
 # Acknowledgements

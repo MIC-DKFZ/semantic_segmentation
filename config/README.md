@@ -26,7 +26,7 @@ Each folder contains multiple alternative configuration files, and one file from
 config/
 ├── model/   # Contains all available models
 │   ├── hrnet.yaml
-│   ├── hrnet_ocr.yaml
+│   ├── ocr.yaml
 │   └── …
 ├── dataset/ # Contains all available datasets
 │   ├── cityscapes.yaml
@@ -56,10 +56,10 @@ defaults:
   - _self_
   # Global settings
   - hydra: default
-  - settings: default
   - environment: local
   # Logging
   - logger: tensorboard
+
   # Model and Training
   - model: hrnet
   - trainer: default
@@ -67,13 +67,14 @@ defaults:
   - lr_scheduler: PolynomialLR
   - loss: CE
   - metric: IoU
-  # Dataset
-  - dataset: ???
-  # Augmentation
+
+  # Data and augmentation
+  - dataset:
   - augmentation/train: shape_flip_color_spatial
   - augmentation/val: shape
   - augmentation/test: norm
   - augmentation/cfg: default
+
     # Experiment override
   - optional experiment:
 ```
@@ -91,7 +92,7 @@ python training.py  parameter_to_change=<new_value>  +parameter_to_add=<a_value>
 #Example for single parameters
 python training.py  batch_size=3 +extra_lr=0.001 ~momentum
 #Example for config groups
-python training.py  model=hrnet_ocr +parameter_group=default ~environment
+python training.py  model=ocr +parameter_group=default ~environment
 ```
 
 **Object Instantiation:**
@@ -268,21 +269,27 @@ This file defines default config groups:
 
 ```yaml
 defaults:
+  - _self_
+  # Global settings
   - hydra: default
-  - settings: default
   - environment: local
+  # Logging
   - logger: tensorboard
+  # Model and Training
   - model: hrnet
   - trainer: default
   - optimizer: SGD
   - lr_scheduler: PolynomialLR
   - loss: CE
   - metric: IoU
-  - dataset: ???
+  # Data and augmentation
+  - dataset:
   - augmentation/train: shape_flip_color_spatial
   - augmentation/val: shape
   - augmentation/test: norm
   - augmentation/cfg: default
+
+    # Experiment override
   - optional experiment:
 ```
 
@@ -290,7 +297,7 @@ Hydra merges these from top to bottom.
 To switch components:
 
 ```bash
-python train.py model=hrnet_ocr dataset=Cityscapes optimizer=AdamW
+python train.py model=ocr dataset=cityscapes optimizer=AdamW
 ```
 
 ## 2. Configuration Groups Overview
@@ -298,7 +305,7 @@ python train.py model=hrnet_ocr dataset=Cityscapes optimizer=AdamW
 | **Config Group** | **Options (YAML files)**                                                                                   |
 | ---------------- | ---------------------------------------------------------------------------------------------------------- |
 | **logger**       | `tensorboard`, `wandb`                                                                                     |
-| **model**        | `hrnet`, `hrnet_ocr`,                                                                                      |
+| **model**        | `hrnet`, `ocr`, `fcn`, `deeplabv3`                                                                         |
 | **optimizer**    | `SGD`, `ADAM`, `ADAMW`, `MADGRAD`                                                                          |
 | **lr_scheduler** | `PolynomialLR`, `CosineAnnealing`, `CosineAnnealing_step`                                                  |
 | **loss**         | `CE`, `wCE`, `RMI`, `wRMI`                                                                                 |
@@ -357,9 +364,9 @@ training:
 
 ```yaml
 inference:
-  ckpt_type: best # best | last
+  ckpt_type: last # best | last
   mode: batch_parallel
-  use_patch_inference: True
+  use_patch_inference: False
   use_tta: True
   batch_size: ${batch_size}
   scales: [0.5, 1.0, 1.5]

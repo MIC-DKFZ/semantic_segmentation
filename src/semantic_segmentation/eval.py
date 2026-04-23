@@ -2,8 +2,9 @@ from pathlib import Path
 
 import hydra
 import torch
+from hydra.errors import ConfigCompositionException
 from hydra.utils import instantiate
-from omegaconf import OmegaConf, open_dict
+from omegaconf import OmegaConf
 
 from semantic_segmentation.lightning_utils.logging import RankedLogger, set_lightning_logging
 from semantic_segmentation.modules.datamodule import BaseDataModule
@@ -13,71 +14,79 @@ from semantic_segmentation.modules.utils import build_datamodule, build_targetmo
 log = RankedLogger(__name__, rank_zero_only=True)
 set_lightning_logging()
 
-
-def get_overrides():
-    # Get the current overrides and parse as dict
-    overrides_cl = list(hydra.core.hydra_config.HydraConfig.get().overrides.task)
-    # Remove all + and ++ prefixes
-    overrides_cl = [(x if not x.startswith("+") else x.replace("+", "", 1)) for x in overrides_cl]
-    overrides_cl = [(x if not x.startswith("+") else x.replace("+", "", 1)) for x in overrides_cl]
-    return OmegaConf.from_dotlist(overrides_cl)
+_MISSING = object()
 
 
-def merge_with_ckpt(cfg, ckpt_dir, ckpt_type, overrides, verbose=False):
-
-    ckpt_file = list(Path(ckpt_dir).joinpath("checkpoints").glob(f"{ckpt_type}_*"))
-    if len(ckpt_file) == 0:
+def get_ckpt_file(ckpt_dir, ckpt_type="last"):
+    ckpt_files = list(Path(ckpt_dir).joinpath("checkpoints").glob("*.ckpt"))
+    if len(ckpt_files) == 0:
         raise FileNotFoundError("No checkpoint file found.")
-    elif len(ckpt_file) > 1:
-        raise RuntimeError(
-            f"Expected exactly one checkpoint file for '{ckpt_type}', found {len(ckpt_file)}: "
-            f"{[str(p) for p in ckpt_file]}"
-        )
-    ckpt_file = ckpt_file[0]
-    if verbose:
-        log.info(f"Loading checkpoint from {ckpt_file}")
 
-    ckpt = torch.load(ckpt_file, map_location="cpu", weights_only=False)
-    hparams = OmegaConf.create(ckpt["hyper_parameters"])
-    datamodule_hparams = OmegaConf.create(ckpt["datamodule_hyper_parameters"])
-    del ckpt
-    with open_dict(cfg):
-        cfg = OmegaConf.merge(cfg, datamodule_hparams, hparams, overrides)
-    return cfg, ckpt_file
+    if ckpt_type is not None:
+        ckpt_files = [file for file in ckpt_files if file.name.startswith(ckpt_type)]
+
+        if len(ckpt_files) != 1:
+            raise RuntimeError(
+                f"Expected exactly one checkpoint file for '{ckpt_type}', found {len(ckpt_files)}: "
+                f"{[str(p) for p in ckpt_files]}"
+            )
+    return ckpt_files[0]
+
+
+def _normalize_cli(ov: str) -> str:
+    if ov.startswith("++"):
+        return ov[2:]
+    if ov.startswith("+"):
+        return ov[1:]
+    return ov
 
 
 @hydra.main(version_base=None, config_path="../../config", config_name="eval")
 def evaluate(cfg):
-    # Get the used checkpoint file
     if not cfg.ckpt_dir:
         raise ValueError("Checkpoint directory is required. Set `ckpt_dir=<path>`.")
     output_dir = Path(hydra.core.hydra_config.HydraConfig.get().runtime.output_dir)
+
     log.info(f"Output Directory:  {output_dir}")
     log.info(f"Experiment ID:     {output_dir.parent.parent.name}")
     log.info(f"Run ID:            {output_dir.parent.name}")
     log.info(f"Eval ID:           {output_dir.name}")
 
-    overrides_cfg = get_overrides()
-    cfg, ckpt_file = merge_with_ckpt(
-        cfg, cfg.ckpt_dir, cfg.inference.get("ckpt_type", "best"), overrides_cfg
-    )
-    log.info(f"Checkpoint File:   {Path(ckpt_file).name}")
+    ckpt_dir = cfg.ckpt_dir
 
-    # Initialize the datamodule and the model
-    datamodule: BaseDataModule = build_datamodule(cfg, ckpt_file)
+    cfg_ckpt = OmegaConf.load(Path(ckpt_dir) / ".hydra" / "config.yaml")
 
-    model: TargetModule = build_targetmodule(cfg, ckpt_file)
+    overrides_cl = list(hydra.core.hydra_config.HydraConfig.get().overrides.task)
+    overrides_cl = [ov for ov in overrides_cl if not ov.startswith("ckpt_dir=")]
+    overrides_cl = [_normalize_cli(ov) for ov in overrides_cl]
+    overrides_cl = [
+        ov if OmegaConf.select(cfg_ckpt, ov.split("=", 1)[0], default=_MISSING) else f"++{ov}"
+        for ov in overrides_cl
+    ]
 
-    if cfg.settings.compile:
+    overrides_ckpt = OmegaConf.load(Path(ckpt_dir) / ".hydra" / "overrides.yaml")
+    overrides_ckpt = [ov for ov in overrides_ckpt if not ov.startswith("environment")]
+    try:
+
+        cfg_eval = hydra.compose(config_name="eval", overrides=overrides_ckpt + overrides_cl)
+    except ConfigCompositionException as e:
+        log.warning(f"compose(eval) failed, fallback to checkpoint config: {e}")
+        cfg_eval = cfg_ckpt
+
+    ckpt_file = get_ckpt_file(ckpt_dir, cfg_eval.inference.get("ckpt_type", "last"))
+    datamodule: BaseDataModule = build_datamodule(cfg_eval, ckpt_file)
+    model: TargetModule = build_targetmodule(cfg_eval, ckpt_file)
+
+    if cfg_eval.settings.compile:
         model = torch.compile(model)
 
     # --- Initialize the Logger --- #
-    logger = instantiate(cfg.logger)
+    logger = instantiate(cfg_eval.logger)
 
     # --- Initialize the Trainer --- #
     trainer = hydra.utils.instantiate(
-        cfg.trainer,
-        enable_progress_bar=cfg.settings.progressbar,
+        cfg_eval.trainer,
+        enable_progress_bar=cfg_eval.settings.progressbar,
         logger=logger,
     )
 

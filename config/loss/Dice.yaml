@@ -1,20 +1,21 @@
+ignore_index: ${oc.select:dataset.layers.Labels.ignore_index, 255}
 DiceLoss:
   _target_: segmentation_models_pytorch.losses.DiceLoss
   multiplier: 1.0
-  ignore_index: ${ignore_index}
+  ignore_index: ${..ignore_index}
   mode: "multiclass"
 DiceLossAux1:
   _target_: segmentation_models_pytorch.losses.DiceLoss
   multiplier: 0.4
-  ignore_index: ${ignore_index}
+  ignore_index: ${..ignore_index}
   mode: "multiclass"
 DiceLossAux2:
   _target_: segmentation_models_pytorch.losses.DiceLoss
   multiplier: 0.05
-  ignore_index: ${ignore_index}
+  ignore_index: ${..ignore_index}
   mode: "multiclass"
 DiceLossAux3:
   _target_: segmentation_models_pytorch.losses.DiceLoss
   multiplier: 0.05
-  ignore_index: ${ignore_index}
+  ignore_index: ${..ignore_index}
   mode: "multiclass"

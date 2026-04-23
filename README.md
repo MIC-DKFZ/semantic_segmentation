@@ -14,11 +14,15 @@ New datasets and experiments can be added easily via configuration templates.
 
 This repository builds on a set of widely used and well-maintained libraries for deep learning and experiment management:
 
-- **[PyTorch](https://pytorch.org/)**: he core deep learning framework used for model implementation and training.
+- **[PyTorch](https://pytorch.org/)**: The core deep learning framework used for model implementation and training.
 - **[Lightning](https://www.pytorchlightning.ai/):** A high-level framework that structures training code and enables scalable, device-agnostic, and distributed training with minimal boilerplate,
 - **[Hydra](https://hydra.cc/docs/intro/):** A flexible configuration framework for composing, overriding, and managing experiments via YAML files and the command line.
 - **[Albumentations](https://albumentations.ai):** A fast and expressive library for image-based data augmentation, used here for semantic segmentation pipelines.
 - **[Torchmetrics](https://torchmetrics.readthedocs.io/en/stable/)**: A collection of efficient and distributed-ready evaluation metrics with native integration into PyTorch Lightning.
+
+<p align="left">
+  <img src="imgs/Benchmark_Results.png" >
+</p>
 
 # Installation
 
@@ -30,7 +34,58 @@ pip install -e ./
 
 **Note**: PyTorch may require a manual installation depending on your OS/GPU. Follow the instructions [here](https://pytorch.org/get-started/locally/#start-locally).
 
-# Results
+# Quick Start:
+
+### 1. Download model weights
+
+- Download the pretrained weights for hrnet/ocr [here](https://github.com/HRNet/HRNet-Image-Classification/releases/download/PretrainedWeights/HRNet_W48_C_ssld_pretrained.pth).
+- Extract the weights into your `pretrained_weights/` directory.
+
+### 2. (Optional) Define output directory
+
+- Set `output_dir` in `config/environment/local.yaml`. Default is `logs/` folder.
+
+### 3 Setup Data
+
+#### 3.1. Benchmark Dataset
+
+- Download the dataset and run the preprocessing scripts(see [here](#Benchmark-Datasets))
+- Adopt the corresponding path in `config/environment/local.yaml`
+
+#### 3.2 Custom Dataset
+
+- Copy: `config/dataset/_template_.yaml` → `config/dataset/my_dataset.yaml`
+- Fill ou the Template and define how to find, load and split the data
+- Copy: `config/experiment/_template_.yaml` → `config/experiment/my_experiment.yaml`
+- Fill out the Template and override hyperparameters and define the augmentation policy
+
+### 4 Train
+
+```bash
+# Benchmark Experiment
+python src/semantic_segmentation/train.py experiment=cityscapes/baseline
+python src/semantic_segmentation/train.py experiment=ade20k/baseline
+python src/semantic_segmentation/train.py experiment=coco_stuff/baseline
+python src/semantic_segmentation/train.py experiment=lip/baseline
+python src/semantic_segmentation/train.py experiment=pascal_context/baseline
+# Custom Experiment
+python src/semantic_segmentation/train.py experiment=my_experiment
+```
+
+### 5. Evaluate
+
+- Checkpoint Directory will look like this `output_dir/Dataset_Name/Model_Name/Experiment_ID/Run_ID`:
+
+```bash
+# Benchmark Experiment
+python src/semantic_segmentation/eval.py ckpt_dir=...
+```
+
+### 6. Inference
+
+TODO
+
+# Benchmark Results
 
 ### Cityscapes
 
@@ -169,14 +224,16 @@ python src/semantic_segmentation/train.py experiment=cityscapes/baseline_ocr
 
 1. Download the pretrained weights and place them into the `pretrained_weights/` directory.
    By default, we use PaddleClas weights, as they consistently outperform the standard ImageNet weights.
-2. In `configs/train.yaml`, update the root_weights entry so it points to your `pretrained_weights/` directory.
-3. If you prefer using ImageNet pretrained weights, update the pretrained_on field in the model config file
-   or set it directly via the command line: `model.pretrained_on=ImageNet`
+2. If you prefer using ImageNet pretrained weights, update the `pretrained` field in the model config file
+   or set it directly via the command line: `model.pretrained=ImageNet`
+3. To disable the pretrained weights, use `model.pretrained=None`
 
-| Model                                             | Download Weights                                                                    | Config File                 |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------- |
-| HRNet ([Source][hrnet_seg], [Paper][hrnet_paper]) | [`Source`][hrnet_weights] [`ImageNet`][hrnet_imagenet] [`PaddleClas`][hrnet_paddle] | [`hrnet.yaml`][hrnet_cfg]   |
-| OCR ([Source][hrnet_seg], [Paper][ocr_paper])     | ⇑ Use HRNet weights above ⇑                                                         | [`hrnet_ocr.yaml`][ocr_cfg] |
+| Model                                             | Download Weights                                                                    | Config File                       |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------- |
+| HRNet ([Source][hrnet_seg], [Paper][hrnet_paper]) | [`Source`][hrnet_weights] [`ImageNet`][hrnet_imagenet] [`PaddleClas`][hrnet_paddle] | [`hrnet.yaml`][hrnet_cfg]         |
+| OCR ([Source][hrnet_seg], [Paper][ocr_paper])     | ⇑ Use HRNet weights above ⇑                                                         | [`ocr.yaml`][ocr_cfg]             |
+| FCN ([Source][fcn_ref])                           |                                                                                     | [`fcn.yaml`][fcn_cfg]             |
+| DeepLabv3 ([Source][deeplabv3_ref])               |                                                                                     | [`deeplabv3.yaml`][deeplabv3_cfg] |
 
 # Benchmark Datasets
 
@@ -199,16 +256,16 @@ python src/semantic_segmentation/train.py experiment=cityscapes/baseline_ocr
        └── val
    ```
 5. **(Optional) Delete raw data** - it is not needed anymore
-6. **Adopt the root_data argument** in the config files (config/datasets/{dataset_name}.yaml) to output_dir used in the preprocessing script
+6. **Adopt the root_data argument** in the config files (config/dataset/{dataset_name}.yaml) to output_dir used in the preprocessing script
 
-| Dataset                                                                       | Download                                                                                               | Config File                         | Preprocessing Script                     | Size (train/val/(test)) | Classes | Image Size (height/width) |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------- | ---------------------------------------- | ----------------------- | ------- | ------------------------- |
-| **Cityscapes** ([Source][cs], [Paper][cs_ref])                                | [`Images`][cs_images] [`Labels`][cs_labels]                                                            | [`cityscapes.yaml`][cs_cfg]         | [`preprocess_cityscapes.py`][cs_ps]      | 2.975 / 500             | 19      | 1024 / 2048               |
-| **PASCAL-Context** ([Source1][voc], [Source2][voc_context], [Paper][voc_ref]) | [`Images`][voc_images] [`Labels`][voc_labels]                                                          | [`pascal_context.yaml`][pascal_cfg] | [`process_pascal_context.py`][pascal_ps] | 4.998 / 5.105           | 59      | 71-500 / 142-500          |
-| **ADE20K** ([Source][ade], [Paper][ade_ref])                                  | [`Images+Labels`][ade_data]                                                                            | [`ade20k.yaml`][ade_cfg]            | [`preprocess_ade20k.py `][ade_ps]        | 20.210 / 2.000          | 150     | 96-2100 / 130-2100        |
-| **COCO Stuff** ([Source][coco], [Paper][coco_ref])                            | [`Images(train)`][coco_train] [`Images(val)`][coco_val] [`Labels`][coco_labels]                        | [`coco_stuff.yaml`][coco_cfg]       | [`preprocess_cocostuff.py`][coco_ps]     | 118.287 / 5.000         | 171     | 51-640 / 59-640           |
-| **LIP** ([Source][lip], [Paper][lip_ref])                                     | [`Images`][lip_images] (trainVal_Images.zip) [`Labels`][lip_labels] (TrainVal_parsing_annotations.zip) | [`lip.yaml`][lip_cfg]               | [`preprocess_lip.py`][lip_ps]            | 30.462 / 10.000         | 20      | 36-640 / 21-640           |
-| **DACL10k** ([Source][dacl], [Paper][dacl_ref])                               | [`Images+Labels`][dacl_data]                                                                           | [`dacl10k.yaml`][dacl_cfg]          | [`preprocess_dacl10k.py`][dacl_ps]       | 6.935 / 975 / 1.012     | 19      |                           |
+| Dataset                                                                       | Download                                                                                               | Config File                         | Preprocessing Script                        | Size (train/val/(test)) | Classes | Image Size (height/width) |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------- | ------------------------------------------- | ----------------------- | ------- | ------------------------- |
+| **Cityscapes** ([Source][cs], [Paper][cs_ref])                                | [`Images`][cs_images] [`Labels`][cs_labels]                                                            | [`cityscapes.yaml`][cs_cfg]         | [`preprocess_cityscapes.py`][cs_ps]         | 2.975 / 500             | 19      | 1024 / 2048               |
+| **PASCAL-Context** ([Source1][voc], [Source2][voc_context], [Paper][voc_ref]) | [`Images`][voc_images] [`Labels`][voc_labels]                                                          | [`pascal_context.yaml`][pascal_cfg] | [`preprocess_pascal_context.py`][pascal_ps] | 4.998 / 5.105           | 59      | 71-500 / 142-500          |
+| **ADE20K** ([Source][ade], [Paper][ade_ref])                                  | [`Images+Labels`][ade_data]                                                                            | [`ade20k.yaml`][ade_cfg]            | [`preprocess_ade20k.py `][ade_ps]           | 20.210 / 2.000          | 150     | 96-2100 / 130-2100        |
+| **COCO Stuff** ([Source][coco], [Paper][coco_ref])                            | [`Images(train)`][coco_train] [`Images(val)`][coco_val] [`Labels`][coco_labels]                        | [`coco_stuff.yaml`][coco_cfg]       | [`preprocess_cocostuff.py`][coco_ps]        | 118.287 / 5.000         | 171     | 51-640 / 59-640           |
+| **LIP** ([Source][lip], [Paper][lip_ref])                                     | [`Images`][lip_images] (trainVal_Images.zip) [`Labels`][lip_labels] (TrainVal_parsing_annotations.zip) | [`lip.yaml`][lip_cfg]               | [`preprocess_lip.py`][lip_ps]               | 30.462 / 10.000         | 20      | 36-640 / 21-640           |
+| **DACL10k** ([Source][dacl], [Paper][dacl_ref])                               | [`Images+Labels`][dacl_data]                                                                           | [`dacl10k.yaml`][dacl_cfg]          | [`preprocess_dacl10k.py`][dacl_ps]          | 6.935 / 975 / 1.012     | 19      |                           |
 
 **Training:**
 
@@ -220,44 +277,23 @@ python src/semantic_segmentation/train.py experiment=lip/baseline
 python src/semantic_segmentation/train.py experiment=pascal_context/baseline
 ```
 
-# Custom Datasets and Training
-
-1. Create a dataset configuration
-   - copy `config/dataset/_template_.yaml`, place it in the `config/dataset/` folder and give it a unique name.
-   - Fill in the template. For a detailed explanation, see the [dataset config documentation](https://github.com/MIC-DKFZ/ViData?tab=readme-ov-file#config-template) or check the examples in `config/dataset/`.
-     - Specify the `Images` and `Labels` layer information (keep the layer names unchanged).
-     - Define the splits adjusting paths and filename patterns, or providing a custom split file.
-2. Create an experiment configuration
-   - copy `config/experiment/_template_.yaml`, place it in the `config/experiment/` folder and give it a unique name.
-   - Fill in the template, using the examples in `config/experiment/` as reference.
-     - Select your dataset (the one you created under `config/dataset/`).
-     - Set the target size and choose an augmentation policy.
-     - All remaining fields are optional and can override default hyperparameters.
-3. (Optional) adopt the `output_dir` in `configs/train.yaml`
-4. Train a model
-   ```
-   src/semantic_segmentation/train.py experiment=my_experiment
-   ```
-5. Your results and checkpoints will be stored in `output_dir/Dataset_Name/Model_Name/Experiment_ID/Run_ID`
-
 # Configuration Overview
 
 Overview about all available config group options and how to apply them:
 
-| **Config Group** | **Options (YAML files)**                                                                                   |
-| ---------------- | ---------------------------------------------------------------------------------------------------------- |
-| **logger**       | `tensorboard`, `wandb`                                                                                     |
-| **model**        | `hrnet`, `ocr`, `fcn`, `deeplabv3`                                                                         |
-| **optimizer**    | `SGD`, `ADAM`, `ADAMW`, `MADGRAD`                                                                          |
-| **lr_scheduler** | `PolynomialLR`, `CosineAnnealing`, `CosineAnnealing_step`                                                  |
-| **loss**         | `CE`, `wCE`, `RMI`, `wRMI`                                                                                 |
-| **metric**       | `IoU`, `Dice`                                                                                              |
-| **dataset**      | `cityscapes`, `ade20k`, `coco_stuff`, `lip`, `pascal_context`,                                             |
-| **experiment**   | `cityscapes/baseline`, `ade20k/baseline`, `coco_stuff/baseline`, `lip/baseline`, `pascal_context/baseline` |
-| **hydra**        | `default`, `quiet`                                                                                         |
+| **Config Group** | **Options (YAML files)**                                       |
+| ---------------- | -------------------------------------------------------------- |
+| **logger**       | `tensorboard`, `wandb`                                         |
+| **model**        | `hrnet`, `ocr`, `fcn`, `deeplabv3`                             |
+| **optimizer**    | `SGD`, `ADAM`, `ADAMW`, `MADGRAD`                              |
+| **lr_scheduler** | `PolynomialLR`, `CosineAnnealing`, `CosineAnnealing_step`      |
+| **loss**         | `CE`, `wCE`, `RMI`, `wRMI`                                     |
+| **metric**       | `IoU`, `Dice`                                                  |
+| **dataset**      | `cityscapes`, `ade20k`, `coco_stuff`, `lip`, `pascal_context`, |
+| **hydra**        | `default`, `quiet`                                             |
 
 ```bash
-python src/semantic_segmentation/train.py model=hrnet_ocr loss=RMI metric=Dice ...
+python src/semantic_segmentation/train.py model=ocr loss=RMI metric=Dice ...
 ```
 
 # Logging and Checkpointing
@@ -349,7 +385,7 @@ This repository plugin was generated with [copier] using the [napari-plugin-temp
 [ade]: http://sceneparsing.csail.mit.edu/
 [ade_cfg]: config/dataset/ade20k.yaml
 [ade_data]: http://data.csail.mit.edu/places/ADEchallenge/ADEChallengeData2016.zip
-[ade_ps]: src/semantic_segmentation/datasets/preprocessing/process_ade20k.py
+[ade_ps]: src/semantic_segmentation/datasets/preprocessing/preprocess_ade20k.py
 [ade_ref]: https://openaccess.thecvf.com/content_cvpr_2017/papers/Zhou_Scene_Parsing_Through_CVPR_2017_paper.pdf
 [coco]: https://github.com/nightrome/cocostuff?tab=readme-ov-file
 [coco_cfg]: config/dataset/coco_stuff.yaml
@@ -363,13 +399,17 @@ This repository plugin was generated with [copier] using the [napari-plugin-temp
 [cs_cfg]: config/dataset/cityscapes.yaml
 [cs_images]: https://www.cityscapes-dataset.com/file-handling/?packageID=3
 [cs_labels]: https://www.cityscapes-dataset.com/file-handling/?packageID=1
-[cs_ps]: src/semantic_segmentation/datasets/preprocessing/process_cityscapes.py
+[cs_ps]: src/semantic_segmentation/datasets/preprocessing/preprocess_cityscapes.py
 [cs_ref]: https://openaccess.thecvf.com/content_cvpr_2016/papers/Cordts_The_Cityscapes_Dataset_CVPR_2016_paper.pdf
 [dacl]: https://github.com/phiyodr/dacl10k-toolkit?tab=readme-ov-file
-[dacl_cfg]: src/semantic_segmentation/datasets/config/dacl10k.yaml
+[dacl_cfg]: config/dataset/dacl10k.yaml
 [dacl_data]: https://dacl10k.s3.eu-central-1.amazonaws.com/dacl10k-challenge/dacl10k_v2_devphase.zip
-[dacl_ps]: src/semantic_segmentation/datasets/preprocessing/process_dacl10k.py
+[dacl_ps]: src/semantic_segmentation/datasets/preprocessing/preprocess_dacl10k.py
 [dacl_ref]: https://arxiv.org/abs/2309.00460
+[deeplabv3_cfg]: config/model/deeplabv3.yaml
+[deeplabv3_ref]: https://docs.pytorch.org/vision/main/models/deeplabv3.html
+[fcn_cfg]: config/model/fcn.yaml
+[fcn_ref]: https://docs.pytorch.org/vision/main/models/fcn.html
 [hrnet_cfg]: config/model/hrnet.yaml
 [hrnet_imagenet]: https://1drv.ms/u/s!Aus8VCZ_C_33dKvqI6pBZlifgJk
 [hrnet_paddle]: https://github.com/HRNet/HRNet-Image-Classification/releases/download/PretrainedWeights/HRNet_W48_C_ssld_pretrained.pth
@@ -380,13 +420,13 @@ This repository plugin was generated with [copier] using the [napari-plugin-temp
 [lip_cfg]: config/dataset/lip.yaml
 [lip_images]: https://drive.google.com/drive/folders/1ZjNrTb7T_SsOdck76qDcd5OHkFEU0C6Q
 [lip_labels]: https://drive.google.com/drive/folders/1ZjNrTb7T_SsOdck76qDcd5OHkFEU0C6Q
-[lip_ps]: src/semantic_segmentation/datasets/preprocessing/process_lip.py
+[lip_ps]: src/semantic_segmentation/datasets/preprocessing/preprocess_lip.py
 [lip_ref]: https://openaccess.thecvf.com/content_cvpr_2017/papers/Gong_Look_Into_Person_CVPR_2017_paper.pdf
 [napari-plugin-template]: https://github.com/napari/napari-plugin-template
-[ocr_cfg]: config/model/hrnet_ocr.yaml
+[ocr_cfg]: config/model/ocr.yaml
 [ocr_paper]: https://arxiv.org/pdf/1909.11065
 [pascal_cfg]: config/dataset/pascal_context.yaml
-[pascal_ps]: src/semantic_segmentation/datasets/preprocessing/process_pascal_context.py
+[pascal_ps]: src/semantic_segmentation/datasets/preprocessing/preprocess_pascal_context.py
 [voc]: http://host.robots.ox.ac.uk/pascal/VOC/voc2010/index.html#devkit
 [voc_context]: https://cs.stanford.edu/~roozbeh/pascal-context/
 [voc_images]: http://host.robots.ox.ac.uk/pascal/VOC/voc2010/VOCtrainval_03-May-2010.tar

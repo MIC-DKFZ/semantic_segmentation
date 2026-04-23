@@ -25,6 +25,7 @@ set_lightning_logging()
 
 @hydra.main(version_base=None, config_path="../../config", config_name="train")
 def train(cfg):
+
     output_dir = Path(hydra.core.hydra_config.HydraConfig.get().runtime.output_dir)
     # --- Logging and Path information--- #
     log.info(f"Output Directory:  {output_dir}")
@@ -155,7 +156,7 @@ def train(cfg):
             "save_best", False
         )
         ckpt_type = "best" if use_best else "last"
-        log.info(f"    Checkpoint Type: {ckpt_type}")
+        log.info(f"     Checkpoint Type: {ckpt_type}")
         trainer.test(
             model,
             dataloaders=datamodule.test_dataloader(),

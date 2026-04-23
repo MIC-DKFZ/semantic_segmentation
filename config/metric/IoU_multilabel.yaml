@@ -4,7 +4,7 @@ mode: max
 on_train: False
 IoU:
   _target_: semantic_segmentation.metrics.multilabel_segmentation.iou.IoU
-  num_classes: ${num_classes}
-  ignore_index: ${ignore_index}
+  num_classes: ${dataset.layers.Labels.classes}
+  ignore_index: ${oc.select:dataset.layers.Labels.ignore_index, -1}
   threshold: 0.5
   per_class: False

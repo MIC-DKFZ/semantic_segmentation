@@ -20,7 +20,7 @@ class LossCollection:
         self.loss_functions: dict[str, Any] = {}
         self.loss_weights: dict[str, float] = {}
         for name, c in loss_cfg.items():
-            if "_target_" in c:
+            if isinstance(c, dict) and "_target_" in c:
                 self.loss_weights[name] = c.pop(weight_key, 1.0) * group_multiplier
                 if "weight" in c:
                     c["weight"] = torch.tensor(c["weight"])

@@ -1,16 +1,17 @@
 name: LIP
 # preprocessing: src/semantic_segmentation/datasets/preprocessing/preprocess_lip.py
+root_data: ${path.lip}
 # Define Image and Label Layers
 layers:
   Images:
     type: image
-    path: ${path.lip}/images/train
+    path: ${...root_data}/images/train
     backend: cv2RGB
     file_type: .jpg
     channels: 3
   Labels:
     type: semseg
-    path: ${path.lip}/labels/train
+    path: ${...root_data}/labels/train
     backend: cv2
     file_type: .png
     classes: 20
@@ -24,11 +25,11 @@ splits:
     Labels: # empty -> use defaults
   val:
     Images:
-      path: ${path.lip}/images/val
+      path: ${....root_data}/images/val
     Labels:
-      path: ${path.lip}/labels/val
+      path: ${....root_data}/labels/val
   test:
     Images:
-      path: ${path.lip}/images/val
+      path: ${....root_data}/images/val
     Labels:
-      path: ${path.lip}/labels/val
+      path: ${....root_data}/labels/val

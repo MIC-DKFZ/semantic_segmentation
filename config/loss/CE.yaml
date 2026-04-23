@@ -1,16 +1,17 @@
+ignore_index: ${oc.select:dataset.layers.Labels.ignore_index, 255}
 CrossEntropy:
   _target_: torch.nn.CrossEntropyLoss
   multiplier: 1.0
-  ignore_index: 255
+  ignore_index: ${..ignore_index}
 CrossEntropyAux1:
   _target_: torch.nn.CrossEntropyLoss
   multiplier: 0.4
-  ignore_index: 255
+  ignore_index: ${..ignore_index}
 CrossEntropyAux2:
   _target_: torch.nn.CrossEntropyLoss
   multiplier: 0.05
-  ignore_index: 255
+  ignore_index: ${..ignore_index}
 CrossEntropyAux3:
   _target_: torch.nn.CrossEntropyLoss
   multiplier: 0.05
-  ignore_index: 255
+  ignore_index: ${..ignore_index}

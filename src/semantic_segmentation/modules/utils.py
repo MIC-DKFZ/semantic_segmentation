@@ -21,7 +21,7 @@ def build_datamodule(
 ) -> BaseDataModule:
     if ckpt_path is None:
         datamodule = BaseDataModule(
-            dataset=cfg.dataset,
+            dataset=_resolved(cfg.dataset),
             augmentation=_resolved(cfg.augmentation),
             training=_resolved(cfg.training),
             batch_size=_resolved(cfg.batch_size),
@@ -31,7 +31,7 @@ def build_datamodule(
     else:
         datamodule = BaseDataModule.load_from_checkpoint(
             checkpoint_path=ckpt_path,
-            dataset=cfg.dataset,
+            dataset=_resolved(cfg.dataset),
             augmentation=_resolved(cfg.augmentation),
             training=_resolved(cfg.training),
             batch_size=_resolved(cfg.batch_size),
@@ -47,27 +47,32 @@ def build_datamodule(
 def build_targetmodule(cfg: DictConfig, ckpt_path: Path | str | None = None) -> TargetModule:
     if ckpt_path is None:
         targetmodule = TargetModule(
-            model=cfg.model,
+            model=_resolved(cfg.model),
             optimizer=_resolved(cfg.optimizer),
             lr_scheduler=_resolved(cfg.get("lr_scheduler", None)),
             loss=_resolved(cfg.loss),
             metric=_resolved(cfg.metric),
             inference=_resolved(cfg.inference),
-            num_classes=_resolved(cfg.num_classes),
-            pretrained=_resolved(cfg.pretrained),
+            # num_classes=_resolved(cfg.num_classes),
+            # pretrained=_resolved(cfg.pretrained),
+            # ignore_bg=_resolved(cfg.ignore_bg),
+            # ignore_index=_resolved(cfg.ignore_index),
         )
     else:
-        if OmegaConf.select(cfg, "pretrained", default=None) is not None:
-            cfg.pretrained = False
+        # if "pretrained" in cfg:
+        if "pretrained" in cfg.model:
+            cfg.model.pretrained = None
         targetmodule = TargetModule.load_from_checkpoint(
             checkpoint_path=ckpt_path,
-            model=cfg.model,
+            model=_resolved(cfg.model),
             optimizer=_resolved(cfg.optimizer),
             lr_scheduler=_resolved(cfg.get("lr_scheduler", None)),
             loss=_resolved(cfg.loss),
             metric=_resolved(cfg.metric),
             inference=_resolved(cfg.inference),
-            num_classes=_resolved(cfg.num_classes),
-            pretrained=_resolved(cfg.pretrained),
+            # num_classes=_resolved(cfg.num_classes),
+            # pretrained=_resolved(cfg.pretrained),
+            # ignore_bg=_resolved(cfg.ignore_bg),
+            # ignore_index=_resolved(cfg.ignore_index),
         )
     return targetmodule

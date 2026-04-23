@@ -1,53 +1,49 @@
+# -----------------------------
+# Custom Experiment Config Template
+# -----------------------------
+# IMPORTANT:
+# 1) Set the dataset override.
+# 2) Set augmentation.cfg.target_size and augmentation.cfg.policy.
+#    - crop_pad          - crop to target_size and pad if needed
+#    - resize            - resize directly to target_size
+#    - resize_short_crop - resize short side to target_size (keep aspect ratio), then crop
+#    - null              - do not reshape
+# 3) Everything else is optional and overrides config/train.yaml defaults.
+# -----------------------------
+
 #@package _global_
 defaults:
-  # Select your dataset config here
-  - override /dataset: my_dataset
-  # Override any other config groups you want to change below
+  - override /dataset: ??? # # required: name from config/dataset/*.yaml
+  # - override /model: ocr   # optional
+  # - override /loss: RMI    # optional
 
-# ============================
-# Training hyperparameters (optional overrides)
-# See config/train.yaml for all available parameters.
-# Uncomment and edit to override the defaults.
-# ============================
+# Required augmentation settings
+augmentation:
+  cfg:
+    target_size: ??? # (H, W) e.g. [512, 1024]
+    policy: ??? # crop_pad | resize | resize_short_crop | null
+#    scale: [0.5, 2.0] # random scaling range
+#    vflip: False # random vertical flip
+#    hflip: True # random horizontal flip
+#    spatial_intensity: 0.3 # strength of spatial augmentations (0.0 = disabled)
+#    color_intensity: 0.3 # strength of color augmentations (0.0 = disabled)
+
+# some defaults (optional to override)
 # lr: 0.01
 # epochs: 400
-# momentum: 0.9
-# weight_decay: 0.0005
-#
 # batch_size:
 #   train: 12
 #   val: 12
 #   test: 4
 
-# ============================
-# Training schedule
-# ============================
-training:
-  num_steps:
-    train: 250 # number of training steps per epoch
-    val: 125 # number of validation steps per epoch
+# Optional: step schedule
+# training:
+#   num_steps:
+#     train: 250 # Training steps
+#     val: 125   # Validation steps
 
-# ============================
-# Data augmentation
-# ============================
-augmentation:
-  cfg: #crop_pad | resize | resize_short_crop | null
-    target_size: [512, 1024] # (H, W) of the training crop / resize target
-    policy:
-      crop_pad # Reshape policy (to target_size), one of [crop_pad | resize | resize_short_crop | null]:
-      #   crop_pad          - crop to target_size and pad if needed
-      #   resize            - resize directly to target_size
-      #   resize_short_crop - resize short side to target_size (keep aspect ratio), then crop
-      #   null              - do not reshape
-    scale: [0.5, 2.0] # random scaling range
-    vflip: False # random vertical flip
-    hflip: True # random horizontal flip
-    spatial_intensity: 0.4 # strength of spatial augmentations (0.0 = disabled)
-    color_intensity: 0.4 # strength of color augmentations (0.0 = disabled)
-
-# ============================
-# Inference / Test-time settings
-# ============================
-inference:
-  use_tta: True # apply test-time augmentations (scales, flips, etc.)
-  use_patch_inference: False # if true: slide over image with patches if larger than target_size
+# Optional: inference behavior
+#inference:
+#  ckpt_type: last # last | best , which checkpoint to use
+#  use_tta: True # apply test-time augmentations (scales, flips, etc.)
+#  use_patch_inference: False # if true: slide over image with patches if larger than target_size

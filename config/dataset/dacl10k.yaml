@@ -1,16 +1,17 @@
 name: DACL10K
 # preprocessing: src/semantic_segmentation/datasets/preprocessing/preprocess_dacl10k.py
+root_data: ${path.dacl10k}
 # Define Image and Label Layers
 layers:
   Images:
     type: image
-    path: ${path.dacl10k}/images/train
+    path: ${...root_data}/images/train
     backend: cv2RGB
     file_type: .jpg
     channels: 3
   Labels:
     type: multilabel
-    path: ${path.dacl10k}/labels/train
+    path: ${...root_data}/labels/train
     backend: imageio
     file_type: .png
     classes: 19
@@ -22,11 +23,11 @@ splits:
     Labels: # empty -> use defaults
   val:
     Images:
-      path: ${path.dacl10k}/images/val
+      path: ${....root_data}/images/val
     Labels:
-      path: ${path.dacl10k}/labels/val
+      path: ${....root_data}/labels/val
   test:
     Images:
-      path: ${path.dacl10k}/images/val
+      path: ${....root_data}/images/val
     Labels:
-      path: ${path.dacl10k}/labels/val
+      path: ${....root_data}/labels/val

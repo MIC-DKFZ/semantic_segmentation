@@ -9,7 +9,7 @@ init:
   weights: ${oc.select:model.weights.${model.pretrained},null}
   cfg:
     DATASET:
-      NUM_CLASSES: ${num_classes}
+      NUM_CLASSES: ${dataset.layers.Labels.classes}
     MODEL:
       ALIGN_CORNERS: True
       INPUT_CHANNELS: 3

@@ -1,16 +1,17 @@
 name: Cityscapes
 # preprocessing: src/semantic_segmentation/datasets/preprocessing/preprocess_cityscapes.py
+root_data: ${path.cityscapes}
 # Define Image and Label Layers
 layers:
   Images:
     type: image
-    path: ${path.cityscapes}/images/train
+    path: ${...root_data}/images/train
     backend: cv2RGB
     file_type: .png
     channels: 3
   Labels:
     type: semseg
-    path: ${path.cityscapes}/labels/train
+    path: ${...root_data}/labels/train
     backend: cv2
     file_type: .png
     classes: 19
@@ -47,11 +48,11 @@ splits:
     Labels: # empty -> use defaults
   val:
     Images:
-      path: ${path.cityscapes}/images/val
+      path: ${....root_data}/images/val
     Labels:
-      path: ${path.cityscapes}/labels/val
+      path: ${....root_data}/labels/val
   test:
     Images:
-      path: ${path.cityscapes}/images/val
+      path: ${....root_data}/images/val
     Labels:
-      path: ${path.cityscapes}/labels/val
+      path: ${....root_data}/labels/val

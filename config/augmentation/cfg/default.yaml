@@ -9,8 +9,8 @@ std: [0.229, 0.224, 0.225] # Standard deviation values for image normalization; 
 vflip: True # Enables vertical flipping as an augmentation.
 hflip: True # Enables horizontal flipping as an augmentation.
 # Spatial Transforms: Shear, Translate, Rotate
-spatial_intensity: 0.4 # Intensity of spatial augmentations between 0-1, 0 implies not spatial augmentations
+spatial_intensity: 0.3 # Intensity of spatial augmentations between 0-1, 0 implies not spatial augmentations
 translate: True
 # Color Transforms: Contrast, Brightness, Saturation, Hue, Gamma, Gaussian Blur, Gaussian Noise
-color_intensity: 0.4 # Intensity of color augmentations between 0-1, 0 implies not color augmentations
+color_intensity: 0.3 # Intensity of color augmentations between 0-1, 0 implies not color augmentations
 num_ops: 3 # How many augmentations to use (only for spatial and color augmentations)

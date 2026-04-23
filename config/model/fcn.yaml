@@ -5,6 +5,6 @@ weights:
 
 init:
   _target_: torchvision.models.segmentation.fcn_resnet101
-  num_classes: ${num_classes}
+  num_classes: ${dataset.layers.Labels.classes}
   progress: True
   weights_backbone: ${oc.select:model.weights.${model.pretrained},null}

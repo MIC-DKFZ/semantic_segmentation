@@ -1,21 +1,22 @@
 weight: ${dataset.class_weights}
+ignore_index: ${oc.select:dataset.layers.Labels.ignore_index, -1}
 CrossEntropy:
   _target_: torch.nn.CrossEntropyLoss
-  weight: ${loss.weight}
+  weight: ${..weight}
   multiplier: 1.0
-  ignore_index: ${ignore_index}
+  ignore_index: ${..ignore_index}
 CrossEntropyAux1:
   _target_: torch.nn.CrossEntropyLoss
-  weight: ${loss.weight}
+  weight: ${..weight}
   multiplier: 0.4
-  ignore_index: ${ignore_index}
+  ignore_index: ${..ignore_index}
 CrossEntropyAux2:
   _target_: torch.nn.CrossEntropyLoss
-  weight: ${loss.weight}
+  weight: ${..weight}
   multiplier: 0.05
-  ignore_index: ${ignore_index}
+  ignore_index: ${..ignore_index}
 CrossEntropyAux3:
   _target_: torch.nn.CrossEntropyLoss
-  weight: ${loss.weight}
+  weight: ${..weight}
   multiplier: 0.05
-  ignore_index: ${ignore_index}
+  ignore_index: ${..ignore_index}

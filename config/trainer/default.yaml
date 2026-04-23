@@ -1,6 +1,6 @@
 _target_: lightning.pytorch.trainer.Trainer
 accelerator: "gpu" # train on GPU
 devices: -1 # using all available GPUs
-max_epochs: ${epochs}
+max_epochs: ${oc.select:epochs, 1}
 precision: 16-mixed # using Mixed Precision
 benchmark: True # using benchmark for faster training

@@ -1,20 +1,21 @@
+ignore_index: ${oc.select:dataset.layers.Labels.ignore_index, 255}
 JaccardLoss:
   _target_: segmentation_models_pytorch.losses.JaccardLoss
   multiplier: 1.0
   mode: "multiclass"
-  ignore_index: ${ignore_index}
+  ignore_index: ${..ignore_index}
 JaccardLossAux1:
   _target_: segmentation_models_pytorch.losses.JaccardLoss
   multiplier: 0.4
   mode: "multiclass"
-  ignore_index: ${ignore_index}
+  ignore_index: ${..ignore_index}
 JaccardLossAux2:
   _target_: segmentation_models_pytorch.losses.JaccardLoss
   multiplier: 0.05
   mode: "multiclass"
-  ignore_index: ${ignore_index}
+  ignore_index: ${..ignore_index}
 JaccardLossAux3:
   _target_: segmentation_models_pytorch.losses.JaccardLoss
   multiplier: 0.05
   mode: "multiclass"
-  ignore_index: ${ignore_index}
+  ignore_index: ${..ignore_index}

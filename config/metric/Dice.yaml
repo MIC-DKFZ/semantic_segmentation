@@ -4,7 +4,7 @@ mode: max
 on_train: False
 Dice:
   _target_: semantic_segmentation.metrics.semantic_segmentation.dice.Dice
-  num_classes: ${num_classes}
-  ignore_index: ${ignore_index}
-  ignore_bg: ${ignore_bg}
+  num_classes: ${dataset.layers.Labels.classes}
+  ignore_bg: ${oc.select:dataset.layers.Labels.ignore_bg, False}
+  ignore_index: ${oc.select:dataset.layers.Labels.ignore_index, -1}
   per_class: False
